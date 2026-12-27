@@ -26,6 +26,8 @@ import type { Exercise, Template, TemplateExercise, TemplateSet, Routine, Routin
 import { PROGRESSION_EXERCISES } from '../data/progression-exercises';
 import { presetExercises, seedDatabase } from './seed';
 import { autoSkipMissedWorkouts } from '../utils/autoSkip';
+import { isBodyweightExercise } from '../utils/bodyweight';
+import { rebuildExercisePRs } from '../utils/pr';
 
 /**
  * Run any necessary migrations
@@ -56,6 +58,9 @@ async function runMigrations(): Promise<void> {
     await addNewPresetExercises();
   });
 
+  // Bodyweight sets used to be unable to earn reps records
+  await backfillBodyweightRecords();
+
   // Auto-skip scheduled workout days that passed with nothing logged
   await autoSkipMissedWorkouts();
 }
@@ -83,6 +88,24 @@ export function initializeDatabase(): Promise<void> {
     });
   }
   return initPromise;
+}
+
+/**
+ * Sets without a weight could not earn a reps record before, so bodyweight
+ * exercises have none for their past workouts. Rebuild the records of every
+ * bodyweight exercise that has history. Runs once, tracked by a settings flag.
+ */
+async function backfillBodyweightRecords(): Promise<void> {
+  const FLAG = 'migration:bodyweightRepsRecords';
+  if (await db.settings.get(FLAG)) return;
+
+  const exercises = (await db.exercises.toArray()).filter(isBodyweightExercise);
+  for (const exercise of exercises) {
+    const used = await db.sessionExercises.where('exerciseId').equals(exercise.id).count();
+    if (used > 0) await rebuildExercisePRs(exercise.id);
+  }
+  // Set the flag last: if this is interrupted it simply runs again, and a rebuild is repeatable
+  await db.settings.put({ key: FLAG, value: true, updatedAt: Date.now() });
 }
 
 /**

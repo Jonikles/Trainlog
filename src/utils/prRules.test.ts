@@ -21,10 +21,10 @@ function set(weight: number | undefined, reps: number | undefined, extra: Partia
 const NONE = { weight: 0, reps: 0, e1rm: 0 };
 
 describe('isPREligibleSet', () => {
-  it('needs a working set with weight and reps', () => {
+  it('needs a working set with reps; weight is optional', () => {
     expect(isPREligibleSet(set(100, 5))).toBe(true);
     expect(isPREligibleSet(set(100, 5, { isWarmup: true }))).toBe(false);
-    expect(isPREligibleSet(set(undefined, 5))).toBe(false);
+    expect(isPREligibleSet(set(undefined, 5))).toBe(true);
     expect(isPREligibleSet(set(100, undefined))).toBe(false);
   });
 
@@ -86,6 +86,49 @@ describe('findBestCandidates', () => {
       [{ weight: 100, reps: 5 }]
     );
     expect(best).toEqual({});
+  });
+});
+
+describe('bodyweight sets (no weight entered)', () => {
+  it('earn a reps record when they beat the previous best reps', () => {
+    const a = set(undefined, 10);
+    const b = set(undefined, 12);
+    const { best, previousRepsAtTop } = findBestCandidates([a, b], NONE, [{ weight: 0, reps: 9 }]);
+    expect(best.reps).toEqual({ value: 12, setId: b.id });
+    expect(previousRepsAtTop).toBe(9);
+  });
+
+  it('never earn a weight or e1RM record', () => {
+    const { best } = findBestCandidates([set(undefined, 8)], NONE, [{ weight: 0, reps: 5 }]);
+    expect(best.weight).toBeUndefined();
+    expect(best.e1rm).toBeUndefined();
+  });
+
+  it('earn nothing the first time, with no earlier reps to beat', () => {
+    const { best } = findBestCandidates([set(undefined, 8)], NONE, []);
+    expect(best).toEqual({});
+  });
+
+  it('do not earn a reps record once the exercise has been done with added weight', () => {
+    const { best } = findBestCandidates(
+      [set(undefined, 20)],
+      { weight: 10, reps: 0, e1rm: 12 },
+      [{ weight: 10, reps: 5 }, { weight: 0, reps: 12 }]
+    );
+    expect(best.reps).toBeUndefined();
+  });
+
+  it('build a reps record history across workouts', () => {
+    const prs = replayExercisePRs('pullup', [
+      { achievedAt: 1, sets: [set(undefined, 8)] },
+      { achievedAt: 2, sets: [set(undefined, 10)] },
+      { achievedAt: 3, sets: [set(undefined, 9)] },
+      { achievedAt: 4, sets: [set(undefined, 11)] },
+    ]);
+    expect(prs.map((p) => [p.type, p.value, p.previousValue, p.achievedAt])).toEqual([
+      ['reps', 10, 8, 2],
+      ['reps', 11, 10, 4],
+    ]);
   });
 });
 

@@ -64,7 +64,7 @@ async function evaluate(sets: Set[], exerciseId: string) {
 
 /**
  * Detect and save PRs across every set of an exercise within a single session.
- * Ineligible sets (warmups, missing weight/reps, non-comparable techniques) are
+ * Ineligible sets (warmups, missing reps, non-comparable techniques) are
  * ignored, so callers can pass all of the exercise's sets.
  *
  * A record is per exercise, not per set: if multiple sets in the same session each

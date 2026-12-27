@@ -20,13 +20,14 @@ const PR_ELIGIBLE_TECHNIQUES = ['standard', 'failure', 'forcedreps'];
 
 /**
  * Whether a set can produce a weight/reps/e1RM PR: a working set (not warmup)
- * with both weight and reps, using a technique whose numbers are comparable.
+ * with reps, using a technique whose numbers are comparable. Weight is optional:
+ * a bodyweight set counts as weight 0, so it can earn a reps record (never a
+ * weight or e1RM one) as long as the exercise has not been done with added weight.
  * Shared by the save path, the live preview and the historical comparison.
  */
 export function isPREligibleSet(set: Set): boolean {
   return (
     !set.isWarmup &&
-    !!set.weight &&
     !!set.reps &&
     PR_ELIGIBLE_TECHNIQUES.includes(set.intensityTechnique ?? 'standard')
   );
@@ -64,7 +65,7 @@ export function findBestCandidates(
 
   for (const set of sets) {
     const { weight, reps } = getPrimaryWeightAndReps(set);
-    if (weight <= 0 || reps <= 0) continue;
+    if (reps <= 0) continue;
 
     if (
       weight > maxByType.weight &&
