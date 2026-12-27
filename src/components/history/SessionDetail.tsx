@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { MoreMenu, MoreMenuItem } from './MoreMenu';
+import { MoreMenu, MoreMenuItem } from '../common/MoreMenu';
 import { useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Button, Card, ConfirmDialog } from '../common';

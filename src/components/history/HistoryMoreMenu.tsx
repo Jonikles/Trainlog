@@ -1,4 +1,4 @@
-import { MoreMenu, MoreMenuItem, MoreMenuSection } from './MoreMenu';
+import { MoreMenu, MoreMenuItem, MoreMenuSection } from '../common/MoreMenu';
 import styles from './SessionHistory.module.css';
 
 interface HistoryMoreMenuProps {

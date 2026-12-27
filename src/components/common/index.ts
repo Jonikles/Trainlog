@@ -7,3 +7,7 @@ export { ConfirmDialog } from './ConfirmDialog';
 export { Nav } from './Nav';
 export { ErrorBoundary } from './ErrorBoundary';
 export { SkeletonList } from './Skeleton';
+export { PageHeader } from './PageHeader';
+export { MoreMenu, MoreMenuItem, MoreMenuSection } from './MoreMenu';
+export { FilterBar, type ActiveFilter } from './FilterBar';
+export { Segmented } from './Segmented';
