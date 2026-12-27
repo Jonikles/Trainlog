@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db';
 import { getSetVolume } from '../utils/volume';
+import { getBodyweightLoads } from '../utils/bodyweight';
 import { startOfWeek } from '../utils/runStats';
 import { recentWeekStarts, weekLabel } from '../utils/weeks';
 import { isRealWorkout, startOfLocalDay, startOfNextLocalDay } from '../utils/session';
@@ -92,12 +93,13 @@ export function useWeeklyVolume(days: number) {
     }
 
     const seToSession = new Map(allSessionExercises.map((se) => [se.id, se.sessionId]));
+    const loads = await getBodyweightLoads(allSessionExercises);
     for (const set of allSets) {
       if (set.isWarmup) continue;
       const sessionId = seToSession.get(set.sessionExerciseId);
       const data = sessionId ? sessionWeek.get(sessionId) : undefined;
       if (!data) continue;
-      data.totalVolume += getSetVolume(set);
+      data.totalVolume += getSetVolume(set, loads.get(set.sessionExerciseId) ?? 0);
       data.totalSets += 1;
     }
 
@@ -185,6 +187,7 @@ export function useMuscleDistribution(days: number) {
 
     // Map sets to session exercises
     const seMap = new Map(sessionExercises.map((se) => [se.id, se]));
+    const loads = await getBodyweightLoads(sessionExercises);
 
     // Accumulate by muscle group
     const muscleData = new Map<string, { volume: number; sets: number }>();
@@ -195,7 +198,7 @@ export function useMuscleDistribution(days: number) {
       const exercise = exerciseMap.get(se.exerciseId);
       if (!exercise?.muscleGroups) continue;
 
-      const volume = getSetVolume(set);
+      const volume = getSetVolume(set, loads.get(set.sessionExerciseId) ?? 0);
 
       for (const muscle of exercise.muscleGroups) {
         const existing = muscleData.get(muscle) ?? { volume: 0, sets: 0 };
@@ -349,7 +352,8 @@ export function useOverallStats(days: number) {
       .filter((s) => !s.isWarmup)
       .toArray();
 
-    const totalVolume = sets.reduce((sum, s) => sum + getSetVolume(s), 0);
+    const loads = await getBodyweightLoads(sessionExercises);
+    const totalVolume = sets.reduce((sum, s) => sum + getSetVolume(s, loads.get(s.sessionExerciseId) ?? 0), 0);
     const totalSets = sets.length;
 
     // Average session duration
@@ -460,6 +464,7 @@ export function useMuscleExerciseBreakdown(
         .toArray();
 
       const seMap = new Map(relevantSEs.map((se) => [se.id, se]));
+      const loads = await getBodyweightLoads(relevantSEs);
 
       // Accumulate per exercise
       const exerciseData = new Map<string, { volume: number; sets: number }>();
@@ -468,7 +473,7 @@ export function useMuscleExerciseBreakdown(
         const se = seMap.get(set.sessionExerciseId);
         if (!se) continue;
         const existing = exerciseData.get(se.exerciseId) ?? { volume: 0, sets: 0 };
-        existing.volume += getSetVolume(set);
+        existing.volume += getSetVolume(set, loads.get(set.sessionExerciseId) ?? 0);
         existing.sets += 1;
         exerciseData.set(se.exerciseId, existing);
       }

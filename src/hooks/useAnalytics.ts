@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db';
 import { calculateE1RM, isE1RMValid } from '../utils/e1rm';
 import { getSetVolume, getPrimaryWeightAndReps, isE1RMEligible } from '../utils/volume';
+import { getBodyweightLoads } from '../utils/bodyweight';
 import type { Set } from '../types';
 
 /**
@@ -101,6 +102,8 @@ export function useExerciseHistory(
         }
       }
 
+      const loads = await getBodyweightLoads(validSessionExercises);
+
       // Calculate metrics per session
       const sessionData = new Map<string, {
         date: number;
@@ -128,7 +131,7 @@ export function useExerciseHistory(
         existing.maxReps = Math.max(existing.maxReps, reps);
         
         // Use technique-aware volume calculation
-        existing.totalVolume += getSetVolume(set);
+        existing.totalVolume += getSetVolume(set, loads.get(set.sessionExerciseId) ?? 0);
         existing.setCount += 1;
 
         // Only calculate e1RM for eligible techniques

@@ -12,6 +12,8 @@ import { usePRsForSession } from '../../hooks/usePRs';
 import { db } from '../../db';
 import { formatPRType } from '../../utils/pr';
 import { getSetVolume } from '../../utils/volume';
+import { bodyweightLoad, getBodyweightLoads } from '../../utils/bodyweight';
+import { useSetting } from '../../hooks/useSettings';
 import { formatLongDate, formatTime, formatDuration, formatVolume } from '../common/format';
 import type { SessionExercise as SessionExerciseType, Set, PR } from '../../types';
 
@@ -106,15 +108,19 @@ function formatSetData(set: Set): string {
 }
 
 /** Compute a meaningful volume summary for an exercise's working sets */
-function computeVolumeSummary(sets: Set[]): string {
+/**
+ * `bodyweight` is the load to add per set for a bodyweight exercise (0 otherwise),
+ * which turns its reps into kg volume like any weighted exercise.
+ */
+function computeVolumeSummary(sets: Set[], bodyweight = 0): string {
   const hasAnyWeight = sets.some((s) => s.weight && s.weight > 0);
   const hasAnyReps = sets.some((s) => s.reps && s.reps > 0);
   const hasAnyTime = sets.some((s) => s.time && s.time > 0);
   const hasAnyDistance = sets.some((s) => s.distance && s.distance > 0);
 
   // Weight × Reps = total kg volume (technique-aware, matches analytics)
-  if (hasAnyWeight && hasAnyReps) {
-    const vol = sets.reduce((sum, s) => sum + getSetVolume(s), 0);
+  if ((hasAnyWeight || bodyweight > 0) && hasAnyReps) {
+    const vol = sets.reduce((sum, s) => sum + getSetVolume(s, bodyweight), 0);
     return `${formatVolume(vol)} vol`;
   }
 
@@ -191,7 +197,8 @@ function ExerciseDisplay({
   const workingSets = sets.filter((s) => !s.isWarmup);
   const warmupSets = sets.filter((s) => s.isWarmup);
 
-  const volumeSummary = computeVolumeSummary(workingSets);
+  const bodyweight = useSetting('bodyweight') ?? 0;
+  const volumeSummary = computeVolumeSummary(workingSets, bodyweightLoad(exercise, bodyweight));
 
   return (
     <Card className={styles.exerciseCard}>
@@ -274,14 +281,16 @@ export function SessionDetail({ sessionId }: SessionDetailProps) {
     return [...sessionExercises].sort((a, b) => a.order - b.order);
   }, [sessionExercises]);
 
+  const loads = useLiveQuery(() => getBodyweightLoads(sessionExercises), [sessionExercises]);
+
   // Summary: working sets + technique-aware volume (same rules as analytics)
   const summary = useMemo(() => {
     const working = (allSets ?? []).filter((s) => !s.isWarmup);
     return {
       setCount: working.length,
-      volume: working.reduce((sum, s) => sum + getSetVolume(s), 0),
+      volume: working.reduce((sum, s) => sum + getSetVolume(s, loads?.get(s.sessionExerciseId) ?? 0), 0),
     };
-  }, [allSets]);
+  }, [allSets, loads]);
 
   if (!session) {
     return (

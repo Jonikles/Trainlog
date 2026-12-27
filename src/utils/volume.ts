@@ -23,9 +23,13 @@ function isPartialsData(data: TechniqueData): data is PartialsTechniqueData {
  * - Myo Reps: weight × (activationReps + sum(miniSets))
  * - Drop Set: sum(drops.map(d => d.weight × d.reps))
  * - Partials: (weight × mainReps) + (partialWeight × partialReps)
+ *
+ * `bodyweight` is added to every weight in the set. Pass the lifter's bodyweight
+ * for bodyweight exercises (see utils/bodyweight.ts) and leave it out otherwise,
+ * so a pull-up counts as bodyweight × reps and a weighted one as (bodyweight + added) × reps.
  */
-export function getSetVolume(set: Set): number {
-  const weight = set.weight ?? 0;
+export function getSetVolume(set: Set, bodyweight = 0): number {
+  const weight = (set.weight ?? 0) + bodyweight;
   const reps = set.reps ?? 0;
 
   // If no technique data, use simple calculation
@@ -46,7 +50,7 @@ export function getSetVolume(set: Set): number {
     case 'dropset': {
       if (isDropSetData(set.techniqueData)) {
         return set.techniqueData.drops.reduce(
-          (sum, drop) => sum + drop.weight * drop.reps,
+          (sum, drop) => sum + (drop.weight + bodyweight) * drop.reps,
           0
         );
       }
@@ -56,7 +60,7 @@ export function getSetVolume(set: Set): number {
     case 'partials': {
       if (isPartialsData(set.techniqueData)) {
         const { mainReps, partialReps, partialWeight } = set.techniqueData;
-        return (weight * mainReps) + (partialWeight * partialReps);
+        return (weight * mainReps) + ((partialWeight + bodyweight) * partialReps);
       }
       return weight * reps;
     }

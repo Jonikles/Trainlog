@@ -8,6 +8,8 @@ import { useRoutine } from '../../hooks/useRoutines';
 import { useSets } from '../../hooks/useSets';
 import { useExercise } from '../../hooks/useExercises';
 import { getSetVolume } from '../../utils/volume';
+import { bodyweightLoad } from '../../utils/bodyweight';
+import { useSetting } from '../../hooks/useSettings';
 import { formatDate, formatDuration } from '../common/format';
 import type { SessionExercise, Set } from '../../types';
 
@@ -32,8 +34,11 @@ function ExerciseCompare({
   const rightWorking = rightSets.filter((s) => !s.isWarmup);
   // Volume comparison
   // Technique-aware volume (matches analytics)
-  const leftVol = leftWorking.reduce((sum, s) => sum + getSetVolume(s), 0);
-  const rightVol = rightWorking.reduce((sum, s) => sum + getSetVolume(s), 0);
+  const bodyweight = useSetting('bodyweight') ?? 0;
+  const leftLoad = bodyweightLoad(leftExercise, bodyweight);
+  const rightLoad = bodyweightLoad(rightExercise, bodyweight);
+  const leftVol = leftWorking.reduce((sum, s) => sum + getSetVolume(s, leftLoad), 0);
+  const rightVol = rightWorking.reduce((sum, s) => sum + getSetVolume(s, rightLoad), 0);
   const volDiff = rightVol - leftVol;
 
   return (

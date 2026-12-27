@@ -6,6 +6,7 @@ import { deleteSession } from '../../hooks/useSessions';
 import { db } from '../../db';
 import type { Run, Session } from '../../types';
 import { getSetVolume } from '../../utils/volume';
+import { getBodyweightLoads } from '../../utils/bodyweight';
 import { RunCard } from '../running';
 import { useRunRecords } from '../../hooks/useRuns';
 import { CalendarView } from './CalendarView';
@@ -243,12 +244,13 @@ export function SessionHistory() {
       stats.set(se.sessionId, st);
     }
     const sets = await db.sets.where('sessionExerciseId').anyOf([...seToSession.keys()]).toArray();
+    const loads = await getBodyweightLoads(ses);
     for (const set of sets) {
       if (set.isWarmup) continue;
       const st = stats.get(seToSession.get(set.sessionExerciseId) ?? '');
       if (!st) continue;
       st.sets++;
-      st.volume += getSetVolume(set);
+      st.volume += getSetVolume(set, loads.get(set.sessionExerciseId) ?? 0);
     }
     return stats;
   }, [visibleIdsKey]);
