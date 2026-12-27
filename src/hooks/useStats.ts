@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db';
 import { getSetVolume } from '../utils/volume';
-import { getBodyweightLoads } from '../utils/bodyweight';
+import { loadRealWorkouts, loadSessionExercises, loadWorkingSets } from '../utils/workoutData';
 import { startOfWeek } from '../utils/runStats';
 import { recentWeekStarts, weekLabel } from '../utils/weeks';
 import { isRealWorkout, startOfLocalDay, startOfNextLocalDay } from '../utils/session';
@@ -55,27 +55,12 @@ export function useWeeklyVolume(days: number) {
     const weekStartDay = await getWeekStartDay();
     const starts = recentWeekStarts(weeksForRange(days), weekStartDay);
 
-    // Get all completed sessions in range
-    const sessions = await db.sessions
-      .where('startedAt')
-      .aboveOrEqual(starts[0])
-      .filter(isRealWorkout)
-      .toArray();
+    const sessions = await loadRealWorkouts(starts[0], true);
 
     if (sessions.length === 0) return [];
 
-    // Get all sets for these sessions
-    const sessionIds = sessions.map((s) => s.id);
-    const allSessionExercises = await db.sessionExercises
-      .where('sessionId')
-      .anyOf(sessionIds)
-      .toArray();
-
-    const sessionExerciseIds = allSessionExercises.map((se) => se.id);
-    const allSets = await db.sets
-      .where('sessionExerciseId')
-      .anyOf(sessionExerciseIds)
-      .toArray();
+    const allSessionExercises = await loadSessionExercises(sessions);
+    const { sets: allSets, loads } = await loadWorkingSets(allSessionExercises);
 
     const weekData = new Map<number, WeeklyVolumeData>(
       starts.map((weekStart) => [
@@ -93,9 +78,7 @@ export function useWeeklyVolume(days: number) {
     }
 
     const seToSession = new Map(allSessionExercises.map((se) => [se.id, se.sessionId]));
-    const loads = await getBodyweightLoads(allSessionExercises);
     for (const set of allSets) {
-      if (set.isWarmup) continue;
       const sessionId = seToSession.get(set.sessionExerciseId);
       const data = sessionId ? sessionWeek.get(sessionId) : undefined;
       if (!data) continue;
@@ -116,11 +99,7 @@ export function useWorkoutFrequency(days: number) {
     const weekStartDay = await getWeekStartDay();
     const starts = recentWeekStarts(weeksForRange(days), weekStartDay);
 
-    const sessions = await db.sessions
-      .where('startedAt')
-      .aboveOrEqual(starts[0])
-      .filter(isRealWorkout)
-      .toArray();
+    const sessions = await loadRealWorkouts(starts[0], true);
 
     const weekCounts = starts.map((weekStart) => ({ weekStart, weekLabel: weekLabel(weekStart), count: 0 }));
     const index = new Map(starts.map((weekStart, i) => [weekStart, i]));
@@ -151,26 +130,11 @@ export function useMuscleDistribution(days: number) {
     const startDate = getStartDate(days);
 
     // Get completed sessions
-    let sessions;
-    if (startDate > 0) {
-      sessions = await db.sessions
-        .where('startedAt')
-        .above(startDate)
-        .filter(isRealWorkout)
-        .toArray();
-    } else {
-      sessions = await db.sessions
-        .filter(isRealWorkout)
-        .toArray();
-    }
+    const sessions = await loadRealWorkouts(startDate);
 
     if (sessions.length === 0) return [];
 
-    const sessionIds = sessions.map((s) => s.id);
-    const sessionExercises = await db.sessionExercises
-      .where('sessionId')
-      .anyOf(sessionIds)
-      .toArray();
+    const sessionExercises = await loadSessionExercises(sessions);
 
     // Get exercises
     const exerciseIds = [...new Set(sessionExercises.map((se) => se.exerciseId))];
@@ -178,16 +142,10 @@ export function useMuscleDistribution(days: number) {
     const exerciseMap = new Map(exercises.filter(Boolean).map((e) => [e!.id, e!]));
 
     // Get sets
-    const seIds = sessionExercises.map((se) => se.id);
-    const sets = await db.sets
-      .where('sessionExerciseId')
-      .anyOf(seIds)
-      .filter((s) => !s.isWarmup)
-      .toArray();
+    const { sets, loads } = await loadWorkingSets(sessionExercises);
 
     // Map sets to session exercises
     const seMap = new Map(sessionExercises.map((se) => [se.id, se]));
-    const loads = await getBodyweightLoads(sessionExercises);
 
     // Accumulate by muscle group
     const muscleData = new Map<string, { volume: number; sets: number }>();
@@ -340,19 +298,9 @@ export function useOverallStats(days: number) {
     }
 
     // Total volume
-    const sessionIds = sessions.map((s) => s.id);
-    const sessionExercises = await db.sessionExercises
-      .where('sessionId')
-      .anyOf(sessionIds)
-      .toArray();
-    const seIds = sessionExercises.map((se) => se.id);
-    const sets = await db.sets
-      .where('sessionExerciseId')
-      .anyOf(seIds)
-      .filter((s) => !s.isWarmup)
-      .toArray();
+    const sessionExercises = await loadSessionExercises(sessions);
+    const { sets, loads } = await loadWorkingSets(sessionExercises);
 
-    const loads = await getBodyweightLoads(sessionExercises);
     const totalVolume = sets.reduce((sum, s) => sum + getSetVolume(s, loads.get(s.sessionExerciseId) ?? 0), 0);
     const totalSets = sets.length;
 
@@ -418,26 +366,11 @@ export function useMuscleExerciseBreakdown(
 
       const startDate = getStartDate(days);
 
-      let sessions;
-      if (startDate > 0) {
-        sessions = await db.sessions
-          .where('startedAt')
-          .above(startDate)
-          .filter(isRealWorkout)
-          .toArray();
-      } else {
-        sessions = await db.sessions
-          .filter(isRealWorkout)
-          .toArray();
-      }
+      const sessions = await loadRealWorkouts(startDate);
 
       if (sessions.length === 0) return [];
 
-      const sessionIds = sessions.map((s) => s.id);
-      const sessionExercises = await db.sessionExercises
-        .where('sessionId')
-        .anyOf(sessionIds)
-        .toArray();
+      const sessionExercises = await loadSessionExercises(sessions);
 
       // Get exercises
       const exerciseIds = [...new Set(sessionExercises.map((se) => se.exerciseId))];
@@ -456,15 +389,9 @@ export function useMuscleExerciseBreakdown(
       const relevantSEs = sessionExercises.filter(
         (se) => relevantExerciseIds.has(se.exerciseId)
       );
-      const seIds = relevantSEs.map((se) => se.id);
-      const sets = await db.sets
-        .where('sessionExerciseId')
-        .anyOf(seIds)
-        .filter((s) => !s.isWarmup)
-        .toArray();
+      const { sets, loads } = await loadWorkingSets(relevantSEs);
 
       const seMap = new Map(relevantSEs.map((se) => [se.id, se]));
-      const loads = await getBodyweightLoads(relevantSEs);
 
       // Accumulate per exercise
       const exerciseData = new Map<string, { volume: number; sets: number }>();
