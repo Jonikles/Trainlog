@@ -22,7 +22,7 @@ All data lives in the browser's IndexedDB on the phone; the server side is two V
 
 - `src/db/` schema, seed, startup migrations
 - `src/hooks/` `useX()` live-query read hooks plus the async write functions for the same table
-- `src/utils/` logic with no React in it (PRs, overload, streaks, run stats, backup, Garmin sync)
+- `src/utils/` logic with no React in it (PRs, streaks, run stats, backup, Garmin sync)
 - `src/data/` static data (exercise families, progressions, run plans, strength standards)
 - `src/components/<area>/` and `src/pages/` UI, one CSS module per component
 - `api/backup.ts`, `api/garmin.ts` Vercel functions

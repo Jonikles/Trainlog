@@ -370,7 +370,7 @@ export const presetExercises: ExerciseDefinition[] = (() => {
  * defaultSettings (useSettings.ts) so the two can't drift; every other setting
  * simply falls back to its default when unset.
  */
-const SEEDED_SETTING_KEYS = ['weightIncrement', 'weekStartDay'] as const satisfies readonly (keyof SettingsMap)[];
+const SEEDED_SETTING_KEYS = ['weekStartDay'] as const satisfies readonly (keyof SettingsMap)[];
 
 /**
  * Seed the database with preset exercises and default settings

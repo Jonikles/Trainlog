@@ -201,22 +201,6 @@ export function SettingsPage() {
         <div className={`surface ${styles.group}`}>
           <div className={styles.settingRow}>
             <div className={styles.settingInfo}>
-              <span className={styles.settingLabel}>Weight increment</span>
-              <span className={styles.settingDesc}>Step for progressive overload suggestions</span>
-            </div>
-            <div className={styles.control}>
-              <DecimalSettingInput
-                value={settings.weightIncrement}
-                onCommit={(v) => updateSetting('weightIncrement', v)}
-                allowZero={false}
-                ariaLabel="Weight increment (kg)"
-              />
-              <span className={styles.suffix}>kg</span>
-            </div>
-          </div>
-
-          <div className={styles.settingRow}>
-            <div className={styles.settingInfo}>
               <span className={styles.settingLabel}>Bodyweight</span>
               <span className={styles.settingDesc}>For strength standards and relative strength</span>
             </div>

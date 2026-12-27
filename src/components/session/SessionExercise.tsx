@@ -2,7 +2,6 @@ import { memo, useState, useCallback, useEffect, useMemo } from 'react';
 import { Button, Card } from '../common';
 import { SetRow } from './SetRow';
 import { SetHistory } from './SetHistory';
-import { OverloadHint } from './OverloadHint';
 import { ProgressionLevelPicker } from './ProgressionLevelPicker';
 import { VariantChips } from '../exercises/VariantChips';
 import { familyTitleFor } from '../../utils/exerciseFamilies';
@@ -52,7 +51,7 @@ export const SessionExercise = memo(function SessionExercise({
   const [showNotes, setShowNotes] = useState(!!sessionExercise.notes);
   const [notes, setNotes] = useState(sessionExercise.notes ?? '');
   const [showLevelPicker, setShowLevelPicker] = useState(false);
-  // Last session's sets — fetched once here and shared by SetHistory, OverloadHint and the rows
+  // Last session's sets — fetched once here and shared by SetHistory and the rows
   const [previousSets, setPreviousSets] = useState<SetType[] | undefined>(undefined);
 
   const sessionExerciseId = sessionExercise.id;
@@ -279,12 +278,6 @@ export const SessionExercise = memo(function SessionExercise({
 
       {/* Collapsing only hides the content, so rows keep their state and nothing re-queries */}
       <div className={isCollapsed ? styles.collapsed : styles.body}>
-        <OverloadHint
-          previousSets={previousSets}
-          templateExercise={templateExercise}
-          defaultFields={defaultFields}
-        />
-
         <SetHistory previousSets={previousSets} />
 
         <div className={styles.sets}>

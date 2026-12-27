@@ -6,7 +6,6 @@ import { DEVICE_SETTING_KEYS, type SettingsMap } from '../types';
  * Default settings values (also used by seed.ts on fresh installs)
  */
 export const defaultSettings: SettingsMap = {
-  weightIncrement: 2.5,
   weekStartDay: 0, // Sunday
   activeRoutineId: null, // No active routine by default
   bodyweight: 0, // 0 = not set

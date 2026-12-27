@@ -12,7 +12,6 @@ export interface Setting {
  * Known setting keys and their value types
  */
 export interface SettingsMap {
-  weightIncrement: number;
   weekStartDay: number; // 0 (Sunday) through 6 (Saturday)
   activeRoutineId: string | null; // The currently active routine
   bodyweight: number; // User's bodyweight in kg for strength standards
