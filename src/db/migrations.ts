@@ -49,7 +49,7 @@ async function runMigrations(): Promise<void> {
   // Exercise-library maintenance runs in one readwrite transaction so concurrent
   // callers (StrictMode double effects, multiple tabs) serialize instead of each
   // inserting their own copy of a "missing" exercise.
-  await db.transaction('rw', [db.exercises, db.sessionExercises, db.prs, db.templates], async () => {
+  await db.transaction('rw', [db.exercises, db.sessionExercises, db.prs, db.templates, db.tasks], async () => {
     // Sync progression exercises (v4+)
     await migrateProgressionExercises();
     // Clean up any duplicate exercises from past bugs
@@ -485,6 +485,16 @@ async function deduplicateExercises(): Promise<void> {
     .where('exerciseId')
     .anyOf(dupIds)
     .modify((pr) => { pr.exerciseId = resolve(pr.exerciseId); });
+
+  // Reassign tasks tied to a duplicate (as context or as the exercise they are due on)
+  await db.tasks
+    .where('exerciseId')
+    .anyOf(dupIds)
+    .modify((t) => { t.exerciseId = resolve(t.exerciseId!); });
+  await db.tasks
+    .where('dueExerciseId')
+    .anyOf(dupIds)
+    .modify((t) => { t.dueExerciseId = resolve(t.dueExerciseId!); });
 
   // Reassign variations whose parent was a duplicate
   await db.exercises
