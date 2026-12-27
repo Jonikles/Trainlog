@@ -1,9 +1,10 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
+import { visualizer } from 'rollup-plugin-visualizer'
 import pkg from './package.json'
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
   },
@@ -58,9 +59,11 @@ export default defineConfig({
         ],
       },
     }),
+    // npm run analyze: writes dist/bundle-report.html (what makes each chunk big)
+    ...(mode === 'analyze' ? [visualizer({ filename: 'dist/bundle-report.html', gzipSize: true })] : []),
   ],
   server: {
     port: 3000,
     strictPort: true,
   },
-})
+}))
