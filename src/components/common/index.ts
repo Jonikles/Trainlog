@@ -11,3 +11,5 @@ export { PageHeader } from './PageHeader';
 export { MoreMenu, MoreMenuItem, MoreMenuSection } from './MoreMenu';
 export { FilterBar, type ActiveFilter } from './FilterBar';
 export { Segmented } from './Segmented';
+export { PeriodPicker } from './PeriodPicker';
+export { periodToDays, type TimePeriod } from './period';

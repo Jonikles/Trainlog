@@ -1,25 +1,17 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { useLiveQuery } from 'dexie-react-hooks';
-import { Button, SkeletonList } from '../common';
 import { ProgressChart } from './Charts';
 import { PRHistory } from './PRHistory';
-import { formatLabel } from '../common/format';
-import { db } from '../../db';
 import { useExerciseHistory } from '../../hooks/useAnalytics';
 import styles from './ExerciseProgress.module.css';
 
 interface ExerciseProgressProps {
   exerciseId: string;
+  /** Offer to include the parent exercise's sets */
+  hasParent: boolean;
 }
 
-export function ExerciseProgress({ exerciseId }: ExerciseProgressProps) {
-  const navigate = useNavigate();
-  // undefined = loading, null = not found
-  const exercise = useLiveQuery(
-    () => db.exercises.get(exerciseId).then((e) => e ?? null),
-    [exerciseId]
-  );
+/** Charts and records for one exercise, shown on its page */
+export function ExerciseProgress({ exerciseId, hasParent }: ExerciseProgressProps) {
   const [includeWarmups, setIncludeWarmups] = useState(false);
   const [includeVariations, setIncludeVariations] = useState(false);
 
@@ -28,43 +20,9 @@ export function ExerciseProgress({ exerciseId }: ExerciseProgressProps) {
     includeParentVariations: includeVariations,
   });
 
-  if (exercise === undefined) {
-    return (
-      <div className={styles.container}>
-        <SkeletonList count={3} lines={2} />
-      </div>
-    );
-  }
-
-  if (exercise === null) {
-    return (
-      <div className={styles.container}>
-        <p className={styles.empty}>Exercise not found.</p>
-        <Button variant="secondary" onClick={() => navigate('/progress')}>
-          Back to Progress
-        </Button>
-      </div>
-    );
-  }
-
-  const meta = [exercise.equipment, exercise.movementPattern].filter((s): s is string => !!s).map(formatLabel);
-
   return (
-    <div className={styles.container}>
-      <div className={styles.topBar}>
-        <button type="button" className={styles.backBtn} onClick={() => navigate('/progress')}>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="m15 6-6 6 6 6" />
-          </svg>
-          Progress
-        </button>
-      </div>
-
-      <header className={styles.header}>
-        <h1 className={`page-title ${styles.title}`}>{exercise.name}</h1>
-        {meta.length > 0 && <p className={styles.meta}>{meta.join(' · ')}</p>}
-      </header>
-
+    <section className={styles.container}>
+      <h2 className="section-title">Progress</h2>
       <div className={styles.filters}>
         <label className={`${styles.toggle} ${!includeWarmups ? styles.toggleOn : ''}`}>
           <input
@@ -74,7 +32,7 @@ export function ExerciseProgress({ exerciseId }: ExerciseProgressProps) {
           />
           <span>Exclude warmups</span>
         </label>
-        {exercise.parentId && (
+        {hasParent && (
           <label className={`${styles.toggle} ${includeVariations ? styles.toggleOn : ''}`}>
             <input
               type="checkbox"
@@ -109,6 +67,6 @@ export function ExerciseProgress({ exerciseId }: ExerciseProgressProps) {
           <PRHistory exerciseId={exerciseId} />
         </>
       )}
-    </div>
+    </section>
   );
 }

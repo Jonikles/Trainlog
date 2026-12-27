@@ -445,10 +445,10 @@ export function ActiveSession() {
             type="button"
             className={styles.toolBtn}
             onClick={() => setIsTaskModalOpen(true)}
-            title="Add task"
+            title="Remind me next time"
           >
-            <span aria-hidden="true">✅</span>
-            Task
+            <span aria-hidden="true">🔔</span>
+            Reminder
           </button>
           <button
             type="button"
@@ -688,6 +688,7 @@ export function ActiveSession() {
         isOpen={isTaskModalOpen}
         onClose={() => setIsTaskModalOpen(false)}
         sessionId={activeSession.id}
+        suggestedExerciseIds={existingExerciseIds}
       />
     </div>
   );

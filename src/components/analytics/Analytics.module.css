@@ -3,80 +3,6 @@
   flex-direction: column;
   gap: var(--space-md);
 }
-
-.header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--space-sm);
-  padding-top: var(--space-xs);
-}
-
-.header h1 {
-  margin: 0;
-}
-
-.exportBtn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  flex-shrink: 0;
-  min-height: 36px;
-  padding: 0 14px;
-  font-family: inherit;
-  font-size: var(--text-sm);
-  font-weight: 600;
-  color: var(--color-text);
-  background: var(--color-surface-2);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-full);
-  box-shadow: var(--highlight-top);
-  cursor: pointer;
-  transition: background-color var(--transition-fast);
-}
-
-.exportBtn:hover,
-.exportBtn:active {
-  background: var(--color-surface-3);
-}
-
-/* ── Time-period selector (segmented control) ── */
-.periodBar {
-  display: flex;
-  gap: 2px;
-  padding: 3px;
-  background: var(--color-surface-1);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  box-shadow: var(--highlight-top);
-}
-
-.periodBtn {
-  flex: 1;
-  min-height: 36px;
-  padding: 0 var(--space-xs);
-  border: none;
-  border-radius: 7px;
-  background: transparent;
-  color: var(--color-text-muted);
-  font-family: inherit;
-  font-size: var(--text-sm);
-  font-weight: 650;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  transition: background-color var(--transition-fast), color var(--transition-fast);
-}
-
-.periodBtn:hover {
-  color: var(--color-text);
-}
-
-.periodBtn.periodActive {
-  background: var(--color-accent);
-  color: var(--color-on-accent);
-  box-shadow: 0 2px 10px -3px rgba(56, 189, 248, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.25);
-}
-
 /* ── Stat tiles ── */
 .statsGrid {
   display: grid;
@@ -451,4 +377,8 @@
   text-align: center;
   font-size: var(--text-sm);
   color: var(--color-text-muted);
+}
+
+.period {
+  margin-bottom: var(--space-lg);
 }

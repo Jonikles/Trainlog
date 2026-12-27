@@ -72,3 +72,29 @@
   background-color: var(--color-accent);
   color: var(--color-bg);
 }
+
+.addRow {
+  display: flex;
+  gap: var(--space-xs);
+}
+
+.list + .addRow {
+  margin-top: var(--space-sm);
+}
+
+.addInput {
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0 var(--space-sm);
+  background: var(--color-surface-1);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 16px;
+}
+
+.doneBtn:disabled {
+  opacity: 0.5;
+}

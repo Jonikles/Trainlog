@@ -6,37 +6,6 @@
   margin: 0 auto;
 }
 
-/* ── Top bar: back + favorite ── */
-.topBar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin: calc(-1 * var(--space-sm)) 0 calc(-1 * var(--space-xs));
-}
-
-.backBtn {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  min-height: 44px;
-  padding: 0 var(--space-sm) 0 4px;
-  margin-left: -8px;
-  background: none;
-  border: none;
-  border-radius: var(--radius-md);
-  font-family: inherit;
-  font-size: var(--text-base);
-  font-weight: 600;
-  color: var(--color-accent);
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.backBtn:hover,
-.backBtn:active {
-  background: var(--overlay-hover);
-}
-
 .favBtn {
   margin-right: -8px;
   font-size: 1.375rem;
@@ -78,15 +47,6 @@
   flex-wrap: wrap;
   gap: 6px;
   margin-bottom: 6px;
-}
-
-.name {
-  margin: 0;
-  font-size: 1.625rem;
-  font-weight: 750;
-  letter-spacing: -0.03em;
-  line-height: 1.15;
-  overflow-wrap: anywhere;
 }
 
 .variantName {
@@ -305,16 +265,3 @@
   color: var(--color-accent);
 }
 
-/* ── Custom exercise actions ── */
-.actions {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-sm);
-  margin-top: var(--space-md);
-}
-
-.actionRow {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-sm);
-}

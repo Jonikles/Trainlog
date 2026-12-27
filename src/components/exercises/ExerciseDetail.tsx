@@ -1,7 +1,9 @@
 import { useState, useMemo } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Button, ConfirmDialog, Modal, SkeletonList } from '../common';
+import { Button, ConfirmDialog, Modal, SkeletonList, PageHeader, MoreMenuItem } from '../common';
+import { ExerciseProgress } from '../progress/ExerciseProgress';
+import { ExerciseReminders } from '../tasks';
 import { formatMuscleGroup, formatLabel } from '../common/format';
 import { ExerciseForm, type ExerciseFormData } from './ExerciseForm';
 import {
@@ -137,11 +139,10 @@ export function ExerciseDetail() {
   return (
     <div className="page">
       <div className={styles.container}>
-        <header className={styles.topBar}>
-          <button type="button" className={styles.backBtn} onClick={() => navigate('/exercises')}>
-            <ChevronLeftIcon />
-            Exercises
-          </button>
+        <PageHeader
+          back="/exercises"
+          title={family ? family.name : exercise.name}
+          action={
           <button
             type="button"
             className={`icon-btn ${styles.favBtn} ${exercise.isFavorite ? styles.favActive : ''}`}
@@ -152,7 +153,17 @@ export function ExerciseDetail() {
           >
             {exercise.isFavorite ? '★' : '☆'}
           </button>
-        </header>
+          }
+          menu={exercise.isPreset ? undefined : (close) => (
+            <>
+              <MoreMenuItem onClick={() => { close(); setIsEditing(true); }}>Edit</MoreMenuItem>
+              <MoreMenuItem onClick={() => { close(); void handleDuplicate(); }}>
+                {duplicating ? 'Duplicating…' : 'Duplicate'}
+              </MoreMenuItem>
+              <MoreMenuItem danger onClick={() => { close(); setShowDeleteConfirm(true); }}>Delete</MoreMenuItem>
+            </>
+          )}
+        />
 
         {actionError && (
           <p className={styles.actionError} role="alert">
@@ -161,6 +172,7 @@ export function ExerciseDetail() {
         )}
 
         {/* Title card */}
+        {(prChip || exercise.isPreset || family) && (
         <section className={`surface-hero ${styles.hero}`}>
           {(prChip || exercise.isPreset || family) && (
             <div className={styles.heroChips}>
@@ -173,7 +185,6 @@ export function ExerciseDetail() {
               {exercise.isPreset && <span className="chip">Preset</span>}
             </div>
           )}
-          <h1 className={styles.name}>{family ? family.name : exercise.name}</h1>
           {family && <p className={styles.variantName}>{exercise.name}</p>}
 
           {/* Wait for the index: without it VariantChips would fall back to creating rows */}
@@ -188,6 +199,7 @@ export function ExerciseDetail() {
             </div>
           )}
         </section>
+        )}
 
         {/* Info rows */}
         {(muscles.length > 0 || exercise.equipment || exercise.movementPattern || parentExercise) && (
@@ -234,6 +246,10 @@ export function ExerciseDetail() {
             )}
           </section>
         )}
+
+        <ExerciseProgress exerciseId={exercise.id} hasParent={!!exercise.parentId} />
+
+        <ExerciseReminders exerciseId={exercise.id} />
 
         {/* Progression memberships */}
         {progressions.length > 0 && (
@@ -321,23 +337,6 @@ export function ExerciseDetail() {
           </section>
         )}
 
-        {/* Custom exercise actions */}
-        {!exercise.isPreset && (
-          <section className={styles.actions}>
-            <div className={styles.actionRow}>
-              <Button variant="secondary" onClick={() => setIsEditing(true)}>
-                Edit
-              </Button>
-              <Button variant="secondary" onClick={handleDuplicate} disabled={duplicating}>
-                {duplicating ? 'Duplicating…' : 'Duplicate'}
-              </Button>
-            </div>
-            <Button variant="danger" onClick={() => setShowDeleteConfirm(true)}>
-              Delete Exercise
-            </Button>
-          </section>
-        )}
-
         {/* Edit Modal */}
         <Modal
           isOpen={isEditing}
@@ -356,21 +355,13 @@ export function ExerciseDetail() {
           isOpen={showDeleteConfirm}
           onClose={() => setShowDeleteConfirm(false)}
           onConfirm={handleDelete}
-          title="Delete Exercise Permanently"
+          title="Delete exercise"
           message={`Delete "${exercise.name}" permanently? This cannot be undone.`}
           confirmLabel="Delete"
           variant="danger"
         />
       </div>
     </div>
-  );
-}
-
-function ChevronLeftIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="m15 6-6 6 6 6" />
-    </svg>
   );
 }
 

@@ -49,6 +49,9 @@ async function runMigrations(force = false): Promise<void> {
   // Bodyweight sets used to be unable to earn reps records
   await backfillBodyweightRecords();
 
+  // Tasks became reminders that show up on the exercise they belong to
+  await migrateTasksToReminders();
+
   // Auto-skip scheduled workout days that passed with nothing logged
   await autoSkipMissedWorkouts();
 }
@@ -120,6 +123,23 @@ async function backfillBodyweightRecords(): Promise<void> {
   }
   // Set the flag last: if this is interrupted it simply runs again, and a rebuild is repeatable
   await db.settings.put({ key: FLAG, value: true, updatedAt: Date.now() });
+}
+
+/**
+ * Tasks used to have two exercise links: "related to" and "remind me when doing".
+ * Reminders now have one, so a task with only the first gets it as its reminder
+ * exercise and shows up on that exercise and in the workout. Runs once.
+ */
+async function migrateTasksToReminders(): Promise<void> {
+  const FLAG = 'migration:tasksToReminders';
+  if (await db.settings.get(FLAG)) return;
+
+  await db.transaction('rw', [db.tasks, db.settings], async () => {
+    await db.tasks
+      .filter((t) => !t.dueExerciseId && !!t.exerciseId)
+      .modify((t) => { t.dueExerciseId = t.exerciseId; });
+    await db.settings.put({ key: FLAG, value: true, updatedAt: Date.now() });
+  });
 }
 
 /**

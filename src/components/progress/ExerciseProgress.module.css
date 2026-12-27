@@ -4,52 +4,6 @@
   gap: var(--space-md);
 }
 
-.topBar {
-  display: flex;
-  align-items: center;
-  margin: calc(-1 * var(--space-sm)) 0 calc(-1 * var(--space-sm));
-}
-
-.backBtn {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  min-height: 44px;
-  padding: 0 var(--space-sm) 0 4px;
-  margin-left: -8px;
-  background: none;
-  border: none;
-  border-radius: var(--radius-md);
-  font-family: inherit;
-  font-size: var(--text-base);
-  font-weight: 600;
-  color: var(--color-accent);
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.backBtn:hover,
-.backBtn:active {
-  background: var(--overlay-hover);
-}
-
-.header {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.title {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-
-.meta {
-  font-size: var(--text-sm);
-  color: var(--color-text-secondary);
-}
-
-/* Toggle chips (checkbox inside, visually a pill) */
 .filters {
   display: flex;
   flex-wrap: wrap;

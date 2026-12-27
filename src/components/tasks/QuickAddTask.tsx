@@ -8,76 +8,67 @@ interface QuickAddTaskProps {
   isOpen: boolean;
   onClose: () => void;
   sessionId?: string;
+  /** Exercises in the current workout, offered first */
+  suggestedExerciseIds?: string[];
 }
 
-export function QuickAddTask({
-  isOpen,
-  onClose,
-  sessionId,
-}: QuickAddTaskProps) {
+/** Add a reminder for the next time you do an exercise (or for the Today screen) */
+export function QuickAddTask({ isOpen, onClose, sessionId, suggestedExerciseIds = [] }: QuickAddTaskProps) {
   const [text, setText] = useState('');
   const [exerciseId, setExerciseId] = useState('');
-  const [dueExerciseId, setDueExerciseId] = useState('');
 
   const exercises = useExercises() ?? [];
 
+  const reset = () => {
+    setText('');
+    setExerciseId('');
+  };
+
   const handleSubmit = async () => {
     if (!text.trim()) return;
-
     await createTask({
       text,
       sessionId,
       exerciseId: exerciseId || undefined,
-      dueExerciseId: dueExerciseId || undefined,
+      dueExerciseId: exerciseId || undefined,
     });
-
-    setText('');
-    setExerciseId('');
-    setDueExerciseId('');
+    reset();
     onClose();
   };
 
   const handleClose = () => {
-    setText('');
-    setExerciseId('');
-    setDueExerciseId('');
+    reset();
     onClose();
   };
 
-  const exerciseOptions = exercises.map((ex) => ({
-    value: ex.id,
-    label: ex.name,
-  }));
+  const suggested = new Set(suggestedExerciseIds);
+  const options = [
+    ...exercises.filter((ex) => suggested.has(ex.id)),
+    ...exercises.filter((ex) => !suggested.has(ex.id)),
+  ].map((ex) => ({ value: ex.id, label: ex.name }));
 
   return (
-    <Modal isOpen={isOpen} onClose={handleClose} title="Add Task">
+    <Modal isOpen={isOpen} onClose={handleClose} title="Remind me next time">
       <div className={styles.form}>
         <Input
-          placeholder="What do you need to remember?"
+          placeholder="e.g. Go up to 62.5 kg"
           value={text}
           onChange={(e) => setText(e.target.value)}
           autoFocus
         />
         <Select
-          label="Related to"
+          label="Show it when I next do"
           value={exerciseId}
           onChange={(e) => setExerciseId(e.target.value)}
-          options={exerciseOptions}
-          placeholder="Select exercise (optional)"
-        />
-        <Select
-          label="Remind me when doing"
-          value={dueExerciseId}
-          onChange={(e) => setDueExerciseId(e.target.value)}
-          options={exerciseOptions}
-          placeholder="Select exercise (optional)"
+          options={options}
+          placeholder="No exercise (show on Today)"
         />
         <div className={styles.actions}>
           <Button variant="ghost" onClick={handleClose}>
             Cancel
           </Button>
           <Button onClick={handleSubmit} disabled={!text.trim()}>
-            Add Task
+            Add reminder
           </Button>
         </div>
       </div>
