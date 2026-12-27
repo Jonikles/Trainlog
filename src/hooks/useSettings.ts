@@ -249,21 +249,24 @@ export async function importData(json: string): Promise<{ success: boolean; mess
  * Clear all user data (keeps preset exercises)
  */
 export async function clearAllData(): Promise<void> {
-  await Promise.all([
-    db.sessions.clear(),
-    db.sessionExercises.clear(),
-    db.sets.clear(),
-    db.prs.clear(),
-    db.runs.clear(),
-    db.settings.delete('garminLastSyncAt'), // so Garmin runs can be synced again
-  ]);
+  // One transaction: all of it is cleared or none of it
+  await db.transaction('rw', [db.sessions, db.sessionExercises, db.sets, db.prs, db.runs, db.settings], () =>
+    Promise.all([
+      db.sessions.clear(),
+      db.sessionExercises.clear(),
+      db.sets.clear(),
+      db.prs.clear(),
+      db.runs.clear(),
+      db.settings.delete('garminLastSyncAt'), // so Garmin runs can be synced again
+    ])
+  );
 }
 
 /**
  * Factory reset (clears everything including exercises)
  */
 export async function factoryReset(): Promise<void> {
-  await Promise.all([
+  await db.transaction('rw', db.tables, () => Promise.all([
     db.exercises.clear(),
     db.templates.clear(),
     db.routines.clear(),
@@ -274,5 +277,5 @@ export async function factoryReset(): Promise<void> {
     db.settings.clear(),
     db.tasks.clear(),
     db.runs.clear(),
-  ]);
+  ]));
 }

@@ -106,6 +106,9 @@ export function useActiveSession() {
   }, []);
 }
 
+/** Tables touched when a session is created from a template or another session */
+const SESSION_COPY_TABLES = [db.sessions, db.sessionExercises, db.sets, db.exercises, db.templates];
+
 /**
  * Copy a template's exercises into a session as session exercises, with sets
  * pre-created from the template set definitions. Progression slots resolve to
@@ -193,8 +196,11 @@ export async function startSessionFromTemplate(
     updatedAt: now,
   };
 
-  await db.sessions.add(session);
-  await copyTemplateExercisesIntoSession(sessionId, template, 0, now);
+  // One transaction, so an interruption cannot leave a session with only some of its exercises
+  await db.transaction('rw', SESSION_COPY_TABLES, async () => {
+    await db.sessions.add(session);
+    await copyTemplateExercisesIntoSession(sessionId, template, 0, now);
+  });
 
   return sessionId;
 }
@@ -594,18 +600,20 @@ export async function importTemplateIntoSession(
 
   const now = Date.now();
 
-  // Update session to reference the template
-  await db.sessions.update(sessionId, {
-    templateId,
-    updatedAt: now,
-  });
+  await db.transaction('rw', SESSION_COPY_TABLES, async () => {
+    // Update session to reference the template
+    await db.sessions.update(sessionId, {
+      templateId,
+      updatedAt: now,
+    });
 
-  // Get existing exercises count for ordering
-  const existingExercises = await db.sessionExercises
-    .where('sessionId')
-    .equals(sessionId)
-    .toArray();
-  await copyTemplateExercisesIntoSession(sessionId, template, existingExercises.length, now);
+    // Get existing exercises count for ordering
+    const existingExercises = await db.sessionExercises
+      .where('sessionId')
+      .equals(sessionId)
+      .toArray();
+    await copyTemplateExercisesIntoSession(sessionId, template, existingExercises.length, now);
+  });
 }
 
 /**
@@ -628,7 +636,6 @@ export async function repeatSession(sourceSessionId: string): Promise<string> {
     createdAt: now,
     updatedAt: now,
   };
-  await db.sessions.add(session);
 
   // Copy all exercises and sets from the source session
   const sourceExercises = await db.sessionExercises
@@ -686,8 +693,11 @@ export async function repeatSession(sourceSessionId: string): Promise<string> {
     }
   }
 
-  await db.sessionExercises.bulkAdd(newExercises);
-  await db.sets.bulkAdd(newSets);
+  await db.transaction('rw', [db.sessions, db.sessionExercises, db.sets], async () => {
+    await db.sessions.add(session);
+    await db.sessionExercises.bulkAdd(newExercises);
+    await db.sets.bulkAdd(newSets);
+  });
 
   return newSessionId;
 }
