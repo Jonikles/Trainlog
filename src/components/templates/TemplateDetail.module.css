@@ -11,20 +11,6 @@
   gap: var(--space-xs);
 }
 
-.headerTop {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--space-md);
-}
-
-.backBtn {
-  min-height: 44px;
-  margin-left: calc(-1 * var(--space-sm));
-  padding-left: var(--space-sm);
-  padding-right: var(--space-sm);
-}
-
 .hero {
   display: flex;
   flex-direction: column;
@@ -37,11 +23,6 @@
   flex-direction: column;
   gap: 4px;
   min-width: 0;
-}
-
-.title {
-  margin: 0;
-  overflow-wrap: anywhere;
 }
 
 .meta {

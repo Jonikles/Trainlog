@@ -12,6 +12,8 @@ interface PageHeaderProps {
    * app, otherwise to this path (a page opened from a link or after a reload).
    */
   back?: string;
+  /** Replaces the back behaviour (e.g. to warn about an unfinished draft) */
+  onBack?: () => void;
   /** The page's one primary action, at the top right */
   action?: ReactNode;
   /** Everything else goes in the ⋯ menu; receives `close` */
@@ -27,7 +29,7 @@ function canGoBack(): boolean {
 }
 
 /** The one header every screen uses: back · title · primary action · ⋯ menu */
-export function PageHeader({ title, eyebrow, back, action, menu, children }: PageHeaderProps) {
+export function PageHeader({ title, eyebrow, back, onBack, action, menu, children }: PageHeaderProps) {
   const navigate = useNavigate();
   const hasTools = action !== undefined || menu !== undefined;
 
@@ -39,7 +41,8 @@ export function PageHeader({ title, eyebrow, back, action, menu, children }: Pag
   );
 
   const goBack = () => {
-    if (canGoBack()) navigate(-1);
+    if (onBack) onBack();
+    else if (canGoBack()) navigate(-1);
     else if (back) navigate(back, { replace: true });
   };
 

@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, Input, ConfirmDialog } from '../common';
+import { Button, Input, ConfirmDialog, PageHeader, MoreMenuItem } from '../common';
 import { ExercisePicker } from '../exercises';
 import { SetRow } from '../session/SetRow';
 import { useDebouncedSave } from '../session/useDebouncedSave';
@@ -193,18 +193,14 @@ export function SessionEditor({ sessionId }: SessionEditorProps) {
 
   return (
     <div className={styles.container}>
-      <header className={styles.header}>
-        <div className={styles.topBar}>
-          <Button variant="ghost" onClick={() => navigate(`/history/${sessionId}`)} className={styles.backBtn}>
-            ← Back
-          </Button>
-          <Button variant="danger" size="sm" onClick={() => setShowDeleteConfirm(true)} className={styles.deleteBtn}>
-            Delete
-          </Button>
-        </div>
-        <span className="eyebrow">Edit session</span>
-        <h1 className={`page-title ${styles.title}`}>{routine?.name ?? 'Workout'}</h1>
-      </header>
+      <PageHeader
+        back={`/history/${sessionId}`}
+        eyebrow="Edit workout"
+        title={routine?.name ?? 'Workout'}
+        menu={(close) => (
+          <MoreMenuItem danger onClick={() => { close(); setShowDeleteConfirm(true); }}>Delete workout</MoreMenuItem>
+        )}
+      />
 
       <div className={`surface ${styles.details}`}>
       <div className={styles.timeSection}>

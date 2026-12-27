@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button } from '../common';
+import { Button, PageHeader } from '../common';
 import { formatLabel, formatMediumDate } from '../common/format';
 import { PROGRESSION_MAP } from '../../data/progressions';
 import { useProgressionExercises, useProgressionAchievements } from '../../hooks/useProgressions';
@@ -48,19 +48,10 @@ export function ProgressionDetail({ progressionId }: ProgressionDetailProps) {
 
   return (
     <div className={styles.container}>
-      <div className={styles.topBar}>
-        <button type="button" className={styles.backBtn} onClick={() => navigate('/progressions')}>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="m15 6-6 6 6 6" />
-          </svg>
-          Progressions
-        </button>
-      </div>
+      <PageHeader back="/progressions" eyebrow={definition.category} title={definition.name} />
 
       <header className={`surface-hero ${styles.header}`}>
         <div className={styles.titleBlock}>
-          <span className="eyebrow">{definition.category}</span>
-          <h1 className={styles.title}>{definition.name}</h1>
           <span className={styles.subtitle}>
             <span className="num">{levelGroups.length}</span> levels
           </span>

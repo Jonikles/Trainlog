@@ -4,37 +4,6 @@
   gap: var(--space-md);
 }
 
-/* Standard page header: "← Back" top-left, Delete top-right, eyebrow + title */
-.header {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.topBar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-sm);
-  margin-bottom: var(--space-xs);
-}
-
-.backBtn {
-  min-height: 44px;
-  margin-left: calc(-1 * var(--space-sm));
-  padding-left: var(--space-sm);
-  padding-right: var(--space-sm);
-}
-
-.deleteBtn {
-  min-height: 36px;
-}
-
-.title {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-
 /* Times + notes grouped on one surface */
 .details {
   display: flex;

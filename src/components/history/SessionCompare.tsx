@@ -1,8 +1,7 @@
 import { useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db';
-import { Button, Card } from '../common';
+import { Card, PageHeader } from '../common';
 import { useSession, useSessionExercises } from '../../hooks/useSessions';
 import { useRoutine } from '../../hooks/useRoutines';
 import { useSets } from '../../hooks/useSets';
@@ -130,7 +129,6 @@ interface SessionCompareProps {
 }
 
 export function SessionCompare({ sessionIdA, sessionIdB }: SessionCompareProps) {
-  const navigate = useNavigate();
   const sessionA = useSession(sessionIdA);
   const sessionB = useSession(sessionIdB);
   const exercisesA = useSessionExercises(sessionIdA) ?? NO_EXERCISES;
@@ -174,12 +172,7 @@ export function SessionCompare({ sessionIdA, sessionIdB }: SessionCompareProps) 
 
   return (
     <div className={styles.container}>
-      <header className={styles.header}>
-        <Button variant="ghost" onClick={() => navigate('/history')} className={styles.backBtn}>
-          ← Back
-        </Button>
-        <h1 className={`page-title ${styles.title}`}>Compare Sessions</h1>
-      </header>
+      <PageHeader back="/history" title="Compare workouts" />
 
       <div className={styles.sessionHeaders}>
         <div className={styles.sessionLabel}>

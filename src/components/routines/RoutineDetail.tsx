@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { MoreMenu, MoreMenuItem } from '../common/MoreMenu';
+import { MoreMenuItem } from '../common/MoreMenu';
 import { useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Button, Modal, ConfirmDialog, Select, SkeletonList } from '../common';
+import { Button, Modal, ConfirmDialog, Select, SkeletonList, PageHeader } from '../common';
 import { useUnsavedChangesBlocker } from '../common/useUnsavedChangesBlocker';
 import { RoutineForm, type RoutineFormData } from './RoutineForm';
 import { RoutineCalendar } from './RoutineCalendar';
@@ -251,12 +251,13 @@ export function RoutineDetail({ routineId }: RoutineDetailProps) {
 
   return (
     <div className={styles.container}>
-      <header className={styles.header}>
-        <div className={styles.headerTop}>
-          <Button variant="ghost" onClick={handleBack} className={styles.backBtn}>
-            ← Back
-          </Button>
-          <div className={styles.headerActions}>
+      <PageHeader
+        back="/routines"
+        onBack={handleBack}
+        eyebrow={routine.type === 'fixed' ? 'Weekly routine' : 'Rolling routine'}
+        title={routine.name}
+        action={
+          <>
             {hasChanges && (
               <Button size="sm" onClick={handleSaveSchedule} className={styles.headerBtn}>
                 Save
@@ -272,32 +273,24 @@ export function RoutineDetail({ routineId }: RoutineDetailProps) {
                 Set as Active
               </Button>
             )}
-            <MoreMenu>
-              {(close) => (
-                <>
-                  <MoreMenuItem onClick={() => { setIsEditModalOpen(true); close(); }}>
-                    Edit
-                  </MoreMenuItem>
-                  <MoreMenuItem onClick={() => { handleDuplicate(); close(); }}>
-                    Duplicate
-                  </MoreMenuItem>
-                  <MoreMenuItem danger onClick={() => { setShowDeleteConfirm(true); close(); }}>
-                    Delete
-                  </MoreMenuItem>
-                </>
-              )}
-            </MoreMenu>
-          </div>
-        </div>
-        <div className={styles.titleBlock}>
-          <span className="eyebrow">
-            {routine.type === 'fixed' ? 'Weekly routine' : 'Rolling routine'}
-          </span>
-          <div className={styles.titleRow}>
-            <h1 className={`page-title ${styles.title}`}>{routine.name}</h1>
-            {isActive && <span className="chip chip-accent">Active</span>}
-          </div>
+          </>
+        }
+        menu={(close) => (
+          <>
+            <MoreMenuItem onClick={() => { setIsEditModalOpen(true); close(); }}>
+              Edit
+            </MoreMenuItem>
+            <MoreMenuItem onClick={() => { void handleDuplicate(); close(); }}>
+              Duplicate
+            </MoreMenuItem>
+            <MoreMenuItem danger onClick={() => { setShowDeleteConfirm(true); close(); }}>
+              Delete
+            </MoreMenuItem>
+          </>
+        )}
+      >
           <div className={styles.meta}>
+            {isActive && <span className="chip chip-accent">Active</span>}
             <span className={`num ${styles.metaValue}`}>{activeDays.length}</span> workouts
             {localSchedule.length - activeDays.length > 0 && (
               <>
@@ -306,8 +299,7 @@ export function RoutineDetail({ routineId }: RoutineDetailProps) {
               </>
             )}
           </div>
-        </div>
-      </header>
+      </PageHeader>
 
       {actionError && (
         <p className={styles.actionError} role="alert">

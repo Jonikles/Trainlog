@@ -4,24 +4,6 @@
   gap: var(--space-md);
 }
 
-.header {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-xs);
-}
-
-.backBtn {
-  min-height: 44px;
-  margin-left: calc(-1 * var(--space-sm));
-  padding-left: var(--space-sm);
-  padding-right: var(--space-sm);
-}
-
-.title {
-  margin: 0;
-}
-
 /* A vs B */
 .sessionHeaders {
   display: grid;

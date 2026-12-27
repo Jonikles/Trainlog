@@ -1,6 +1,6 @@
 import { useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button } from '../common';
+import { Button, PageHeader } from '../common';
 import { useUnsavedChangesBlocker } from '../common/useUnsavedChangesBlocker';
 import { ExercisePicker } from '../exercises';
 import { ProgressionPicker } from '../progressions/ProgressionPicker';
@@ -201,29 +201,22 @@ export function TemplateForm({ template, onSave }: TemplateFormProps) {
     markDirty();
   };
 
-  const handleBack = () => {
-    if (isEditing && template) {
-      navigate(`/templates/${template.id}`);
-    } else {
-      navigate('/templates');
-    }
-  };
-
   const existingExerciseIds = exercises.map((e) => e.exerciseId);
 
   return (
     <div className={styles.form}>
+      <PageHeader
+        back={isEditing && template ? `/templates/${template.id}` : '/templates'}
+        title={isEditing ? 'Edit template' : 'New template'}
+        action={
+          <Button size="sm" onClick={handleSave} disabled={isSaving || !name.trim()}>
+            {isSaving ? 'Saving…' : 'Save'}
+          </Button>
+        }
+      />
       <header className={styles.header}>
-        <div className={styles.topBar}>
-          <Button variant="ghost" className={styles.backBtn} onClick={handleBack}>
-            ← Back
-          </Button>
-          <Button onClick={handleSave} disabled={isSaving || !name.trim()} className={styles.saveBtn}>
-            {isSaving ? 'Saving...' : 'Save'}
-          </Button>
-        </div>
         <label className="eyebrow" htmlFor="template-name">
-          {isEditing ? 'Edit template' : 'New template'}
+          Name
         </label>
         <input
           id="template-name"

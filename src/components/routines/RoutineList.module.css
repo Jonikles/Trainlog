@@ -4,46 +4,6 @@
   gap: var(--space-md);
 }
 
-.header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-sm);
-  padding-top: var(--space-xs);
-}
-
-.header h1 {
-  margin: 0;
-}
-
-.newBtn {
-  flex-shrink: 0;
-  min-height: 40px;
-}
-
-/* Search on its own row, type + sort side by side */
-.filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-sm);
-  align-items: center;
-}
-
-.filters > *:first-child {
-  flex: 1 1 100%;
-  min-width: 0;
-}
-
-.filters > *:not(:first-child) {
-  flex: 1 1 0;
-  min-width: 0;
-}
-
-.filters > button {
-  flex: 0 0 auto;
-  min-height: 44px;
-}
-
 .toggleRow {
   display: flex;
   justify-content: space-between;

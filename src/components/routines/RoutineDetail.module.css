@@ -4,54 +4,9 @@
   gap: var(--space-md);
 }
 
-/* Header: "← Back" top-left, actions + ⋮ top-right, eyebrow + title below */
-.header {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-xs);
-}
-
-.headerTop {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--space-sm);
-}
-
-.backBtn {
-  min-height: 44px;
-  margin-left: calc(-1 * var(--space-sm));
-  padding-left: var(--space-sm);
-  padding-right: var(--space-sm);
-}
-
-.headerActions {
-  display: flex;
-  gap: var(--space-xs);
-  align-items: center;
-}
-
 .headerBtn {
   min-height: 36px;
   white-space: nowrap;
-}
-
-.titleBlock {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.titleRow {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--space-sm);
-}
-
-.title {
-  margin: 0;
-  overflow-wrap: anywhere;
 }
 
 .meta {

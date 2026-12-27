@@ -11,25 +11,6 @@
   gap: 4px;
 }
 
-.topBar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-sm);
-  margin-bottom: var(--space-xs);
-}
-
-.backBtn {
-  min-height: 44px;
-  margin-left: calc(-1 * var(--space-sm));
-  padding-left: var(--space-sm);
-  padding-right: var(--space-sm);
-}
-
-.saveBtn {
-  min-width: 88px;
-}
-
 .nameInput {
   width: 100%;
   min-width: 0;

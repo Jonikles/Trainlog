@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { MoreMenu, MoreMenuItem } from '../common/MoreMenu';
+import { MoreMenuItem } from '../common/MoreMenu';
 import { useNavigate, Link } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Button, ConfirmDialog, Modal, SkeletonList } from '../common';
+import { Button, ConfirmDialog, Modal, SkeletonList, PageHeader } from '../common';
 import { db } from '../../db';
 import {
   duplicateTemplate,
@@ -169,13 +169,11 @@ export function TemplateDetail({ templateId }: TemplateDetailProps) {
 
   return (
     <div className={styles.container}>
-      <header className={styles.header}>
-        <div className={styles.headerTop}>
-          <Button variant="ghost" className={styles.backBtn} onClick={() => navigate('/templates')}>
-            ← Back
-          </Button>
-          <MoreMenu>
-            {(close) => (
+      <PageHeader
+        back="/templates"
+        eyebrow="Template"
+        title={template.name}
+        menu={(close) => (
               <>
                 <MoreMenuItem onClick={() => { close(); navigate(`/templates/${template.id}/edit`); }}>
                   Edit
@@ -187,13 +185,11 @@ export function TemplateDetail({ templateId }: TemplateDetailProps) {
                   Delete
                 </MoreMenuItem>
               </>
-            )}
-          </MoreMenu>
-        </div>
+        )}
+      />
+      <header className={styles.header}>
         <div className={`surface-hero ${styles.hero}`}>
         <div className={styles.headerContent}>
-          <span className="eyebrow">Template</span>
-          <h1 className={`page-title ${styles.title}`}>{template.name}</h1>
           <div className={styles.meta}>
             <span>
               <span className={`num ${styles.metaValue}`}>{template.exercises.length}</span> exercises

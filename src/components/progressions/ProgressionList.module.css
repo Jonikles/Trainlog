@@ -4,17 +4,6 @@
   gap: var(--space-md);
 }
 
-.header {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding-top: var(--space-xs);
-}
-
-.header h1 {
-  margin: 0;
-}
-
 .categories {
   display: flex;
   flex-direction: column;
