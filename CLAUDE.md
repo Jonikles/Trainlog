@@ -62,3 +62,7 @@ it before calling it a bug, and say when something was not verified by running i
   or a hook, move it to `src/utils/` as a pure function and test it there.
 - One concern per commit. Do not mix a cleanup with a behaviour change.
 - Comments explain why, not what.
+- Every screen uses `PageHeader` (back, title, one primary action, everything else in its more
+  menu) and every list uses `FilterBar` (search plus a filter sheet with removable chips), both
+  in `src/components/common/`. Use `Segmented` for small option pickers and `PeriodPicker` for
+  time ranges. Do not build a one-off header, back button or filter row.

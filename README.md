@@ -16,8 +16,9 @@ pull requests may go unanswered. You are welcome to fork it and run your own cop
   logged sets.
 - **Progressions:** bodyweight skill progressions (levels of an exercise) with level-up tracking.
 - **Running:** a run timer, manual entries, training plans, and optional sync of runs from Garmin.
-- **Analytics:** weekly volume, workout frequency, muscle group distribution and streaks.
-- **Tasks:** reminders that can be tied to an exercise and come up when you next do it.
+- **Stats:** weekly volume, workout frequency, muscle group distribution, streaks and
+  strength standards; each exercise's page has its own charts and record history.
+- **Reminders:** notes left on an exercise that come up the next time you do it.
 - **Backup:** export and import as a file, plus optional automatic cloud backup.
 
 It is built for a phone screen only, with a dark theme only.

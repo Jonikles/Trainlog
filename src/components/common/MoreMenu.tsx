@@ -56,13 +56,3 @@ export function MoreMenuItem({ onClick, danger, children }: MoreMenuItemProps) {
     </button>
   );
 }
-
-/** Small labelled block inside the menu (e.g. a view toggle) */
-export function MoreMenuSection({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className={styles.section}>
-      <span className={styles.sectionLabel}>{label}</span>
-      {children}
-    </div>
-  );
-}

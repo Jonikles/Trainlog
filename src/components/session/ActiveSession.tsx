@@ -1,7 +1,7 @@
 import { useState, useCallback, useMemo, useEffect, useRef } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db';
-import { Button, ConfirmDialog, Modal } from '../common';
+import { Button, ConfirmDialog, Modal, MoreMenu, MoreMenuItem } from '../common';
 import { ExercisePicker } from '../exercises';
 import { QuickAddTask, TaskReminders } from '../tasks';
 import { SessionExercise } from './SessionExercise';
@@ -408,14 +408,6 @@ export function ActiveSession() {
         </div>
         <div className={styles.headerActions}>
           <Button
-            variant="ghost"
-            onClick={() => setShowAbandonConfirm(true)}
-            disabled={actionsDisabled}
-            className={styles.headerBtn}
-          >
-            Discard
-          </Button>
-          <Button
             onClick={handleCompleteClick}
             disabled={actionsDisabled}
             aria-busy={isValidating}
@@ -423,6 +415,13 @@ export function ActiveSession() {
           >
             Complete
           </Button>
+          <MoreMenu label="Workout options">
+            {(close) => (
+              <MoreMenuItem danger onClick={() => { close(); if (!actionsDisabled) setShowAbandonConfirm(true); }}>
+                Discard workout
+              </MoreMenuItem>
+            )}
+          </MoreMenu>
         </div>
       </header>
 

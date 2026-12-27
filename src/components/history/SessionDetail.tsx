@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { MoreMenu, MoreMenuItem } from '../common/MoreMenu';
+import { MoreMenuItem } from '../common/MoreMenu';
+import { PageHeader } from '../common/PageHeader';
 import { useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Button, Card, ConfirmDialog } from '../common';
@@ -338,36 +339,26 @@ export function SessionDetail({ sessionId }: SessionDetailProps) {
 
   return (
     <div className={styles.container}>
-      <header className={styles.header}>
-        <div className={styles.topBar}>
-          <Button variant="ghost" onClick={() => navigate('/history')} className={styles.backBtn}>
-            ← Back
+      <PageHeader
+        back="/history"
+        eyebrow={<span className="num">{formatLongDate(session.startedAt)} · {formatTime(session.startedAt)}</span>}
+        title={title}
+        action={!activeSession && (
+          <Button variant="primary" size="sm" onClick={handleRepeat} disabled={isRepeating}>
+            {isRepeating ? 'Starting…' : 'Repeat'}
           </Button>
-          <div className={styles.actions}>
-            {!activeSession && (
-              <Button variant="primary" onClick={handleRepeat} disabled={isRepeating} className={styles.actionBtn}>
-                {isRepeating ? 'Starting...' : 'Repeat'}
-              </Button>
-            )}
-            <MoreMenu>
-              {(close) => (
-                <>
-                  <MoreMenuItem onClick={() => { close(); navigate(`/history/${sessionId}/edit`); }}>
-                    Edit
-                  </MoreMenuItem>
-                  <MoreMenuItem danger onClick={() => { close(); setShowDeleteConfirm(true); }}>
-                    Delete
-                  </MoreMenuItem>
-                </>
-              )}
-            </MoreMenu>
-          </div>
-        </div>
-        <span className={`eyebrow num ${styles.meta}`}>
-          {formatLongDate(session.startedAt)} · {formatTime(session.startedAt)}
-        </span>
-        <h1 className={`page-title ${styles.title}`}>{title}</h1>
-      </header>
+        )}
+        menu={(close) => (
+          <>
+            <MoreMenuItem onClick={() => { close(); navigate(`/history/${sessionId}/edit`); }}>
+              Edit
+            </MoreMenuItem>
+            <MoreMenuItem danger onClick={() => { close(); setShowDeleteConfirm(true); }}>
+              Delete
+            </MoreMenuItem>
+          </>
+        )}
+      />
 
       <div className={styles.summary}>
         {summaryTiles.map((tile) => (
