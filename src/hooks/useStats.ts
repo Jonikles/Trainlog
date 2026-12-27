@@ -1,6 +1,8 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db';
 import { getSetVolume } from '../utils/volume';
+import { startOfWeek } from '../utils/runStats';
+import { recentWeekStarts, weekLabel } from '../utils/weeks';
 import { isRealWorkout, startOfLocalDay, startOfNextLocalDay } from '../utils/session';
 import { loadStreaks, getActiveRoutineForStreaks } from './useStreaks';
 import { useToday } from './useToday';
@@ -32,23 +34,30 @@ function getStartDate(days: number): number {
   return days > 0 ? Date.now() - days * 24 * 60 * 60 * 1000 : 0;
 }
 
+/** Number of weekly buckets for a range in days (0 = all time → one year of weeks) */
+function weeksForRange(days: number): number {
+  return days > 0 ? Math.max(Math.ceil(days / 7), 4) : 52;
+}
+
+async function getWeekStartDay(): Promise<number> {
+  const setting = await db.settings.get('weekStartDay');
+  return typeof setting?.value === 'number' ? setting.value : 0;
+}
+
 /**
- * Get weekly volume over time.
+ * Get weekly volume over time, in calendar weeks starting on the user's
+ * week-start day. The last bucket is the current, still-running week.
  * @param days Number of days to look back (0 = all time, capped at shown weeks).
  */
 export function useWeeklyVolume(days: number) {
   return useLiveQuery(async () => {
-    const weekMs = 7 * 24 * 60 * 60 * 1000;
-    const now = Date.now();
-
-    // Determine how many weeks to show
-    const weeks = days > 0 ? Math.max(Math.ceil(days / 7), 4) : 52; // all-time → 1 year of weeks
-    const startDate = now - weeks * weekMs;
+    const weekStartDay = await getWeekStartDay();
+    const starts = recentWeekStarts(weeksForRange(days), weekStartDay);
 
     // Get all completed sessions in range
     const sessions = await db.sessions
       .where('startedAt')
-      .above(startDate)
+      .aboveOrEqual(starts[0])
       .filter(isRealWorkout)
       .toArray();
 
@@ -67,50 +76,29 @@ export function useWeeklyVolume(days: number) {
       .anyOf(sessionExerciseIds)
       .toArray();
 
-    // Map sets to sessions
-    const seToSession = new Map(allSessionExercises.map((se) => [se.id, se.sessionId]));
-    const sessionMap = new Map(sessions.map((s) => [s.id, s]));
-
-    // Group by week
-    const weekData = new Map<number, WeeklyVolumeData>();
-
-    for (let i = 0; i < weeks; i++) {
-      const weekStart = now - (weeks - i) * weekMs;
-      weekData.set(weekStart, {
+    const weekData = new Map<number, WeeklyVolumeData>(
+      starts.map((weekStart) => [
         weekStart,
-        weekLabel: new Date(weekStart).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
-        totalVolume: 0,
-        totalSets: 0,
-        sessionCount: 0,
-      });
-    }
+        { weekStart, weekLabel: weekLabel(weekStart), totalVolume: 0, totalSets: 0, sessionCount: 0 },
+      ])
+    );
 
-    // Count sessions per week
+    // Each session's week bucket (undefined when it falls outside the shown weeks)
+    const sessionWeek = new Map<string, WeeklyVolumeData | undefined>();
     for (const session of sessions) {
-      const weekIndex = Math.floor((session.startedAt - startDate) / weekMs);
-      const weekStart = startDate + weekIndex * weekMs;
-      const data = weekData.get(weekStart);
-      if (data) {
-        data.sessionCount += 1;
-      }
+      const data = weekData.get(startOfWeek(session.startedAt, weekStartDay));
+      sessionWeek.set(session.id, data);
+      if (data) data.sessionCount += 1;
     }
 
-    // Accumulate set data
+    const seToSession = new Map(allSessionExercises.map((se) => [se.id, se.sessionId]));
     for (const set of allSets) {
       if (set.isWarmup) continue;
       const sessionId = seToSession.get(set.sessionExerciseId);
-      if (!sessionId) continue;
-      const session = sessionMap.get(sessionId);
-      if (!session) continue;
-
-      const weekIndex = Math.floor((session.startedAt - startDate) / weekMs);
-      const weekStart = startDate + weekIndex * weekMs;
-      const data = weekData.get(weekStart);
-
-      if (data) {
-        data.totalVolume += getSetVolume(set);
-        data.totalSets += 1;
-      }
+      const data = sessionId ? sessionWeek.get(sessionId) : undefined;
+      if (!data) continue;
+      data.totalVolume += getSetVolume(set);
+      data.totalSets += 1;
     }
 
     return Array.from(weekData.values());
@@ -118,40 +106,29 @@ export function useWeeklyVolume(days: number) {
 }
 
 /**
- * Get workout frequency (sessions per week)
+ * Get workout frequency (sessions per calendar week, starting on the user's
+ * week-start day). The last week is the current one.
  */
 export function useWorkoutFrequency(days: number) {
   return useLiveQuery(async () => {
-    const weekMs = 7 * 24 * 60 * 60 * 1000;
-    const now = Date.now();
-    const weeks = days > 0 ? Math.max(Math.ceil(days / 7), 4) : 52;
-    const startDate = now - weeks * weekMs;
+    const weekStartDay = await getWeekStartDay();
+    const starts = recentWeekStarts(weeksForRange(days), weekStartDay);
 
     const sessions = await db.sessions
       .where('startedAt')
-      .above(startDate)
+      .aboveOrEqual(starts[0])
       .filter(isRealWorkout)
       .toArray();
 
-    // Group by week
-    const weekCounts: { weekStart: number; weekLabel: string; count: number }[] = [];
-
-    for (let i = 0; i < weeks; i++) {
-      const weekStart = now - (weeks - i) * weekMs;
-      const weekEnd = weekStart + weekMs;
-      const count = sessions.filter(
-        (s) => s.startedAt >= weekStart && s.startedAt < weekEnd
-      ).length;
-
-      weekCounts.push({
-        weekStart,
-        weekLabel: new Date(weekStart).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
-        count,
-      });
+    const weekCounts = starts.map((weekStart) => ({ weekStart, weekLabel: weekLabel(weekStart), count: 0 }));
+    const index = new Map(starts.map((weekStart, i) => [weekStart, i]));
+    for (const session of sessions) {
+      const i = index.get(startOfWeek(session.startedAt, weekStartDay));
+      if (i != null) weekCounts[i].count += 1;
     }
 
     const totalSessions = sessions.length;
-    const avgPerWeek = weeks > 0 ? totalSessions / weeks : 0;
+    const avgPerWeek = totalSessions / weekCounts.length;
     const currentWeekCount = weekCounts[weekCounts.length - 1]?.count ?? 0;
 
     return {
