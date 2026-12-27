@@ -192,12 +192,16 @@ export async function syncGarminRuns(): Promise<SyncResult> {
       if (existing) {
         // Keep the FIT-derived moving time / cadence once details are in
         const { movingTime, averageCadence, ...rest } = fields;
-        await db.runs.update(existing.id, {
-          ...rest,
-          ...(existing.detailsFetched ? {} : { movingTime, averageCadence }),
-          updatedAt: now,
-        });
-        updated++;
+        const changes: Partial<Run> = { ...rest, ...(existing.detailsFetched ? {} : { movingTime, averageCadence }) };
+        // Only write when Garmin actually reports something different: every write
+        // changes the data, which makes the cloud backup upload again.
+        const differs = (Object.keys(changes) as (keyof Run)[]).some(
+          (k) => JSON.stringify(changes[k]) !== JSON.stringify(existing[k])
+        );
+        if (differs) {
+          await db.runs.update(existing.id, { ...changes, updatedAt: now });
+          updated++;
+        }
       } else {
         const id = crypto.randomUUID();
         addedIds.add(id);
