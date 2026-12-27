@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, Input, ConfirmDialog, PageHeader, MoreMenuItem } from '../common';
+import { Button, Input, ConfirmDialog, PageHeader, MoreMenuItem, SkeletonPage } from '../common';
 import { ExercisePicker } from '../exercises';
 import { SetRow } from '../session/SetRow';
 import { useDebouncedSave } from '../session/useDebouncedSave';
@@ -184,7 +184,7 @@ export function SessionEditor({ sessionId }: SessionEditorProps) {
   if (!session) {
     return (
       <div className={styles.container}>
-        <p>Loading...</p>
+        <SkeletonPage back />
       </div>
     );
   }

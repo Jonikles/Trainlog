@@ -36,3 +36,33 @@
   flex-direction: column;
   gap: var(--space-sm);
 }
+
+/* ── Whole-page placeholder, matching PageHeader's spacing ── */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  margin-bottom: calc(var(--space-lg) - var(--space-md));
+}
+
+.backRow,
+.titleRow {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.filterRow {
+  display: flex;
+  gap: var(--space-sm);
+}
+
+.filterRow > :last-child {
+  flex-shrink: 0;
+}

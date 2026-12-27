@@ -44,3 +44,34 @@ export function SkeletonList({ count = 4, lines = 2 }: { count?: number; lines?:
     </div>
   );
 }
+
+interface SkeletonPageProps {
+  /** Detail screens: a back link above the title */
+  back?: boolean;
+  /** A segmented switcher under the title (Train tabs, History view, Stats period) */
+  tabs?: boolean;
+  /** A search field and filter button */
+  filter?: boolean;
+  count?: number;
+  lines?: number;
+}
+
+/** Placeholder shaped like a PageHeader screen, shown while a page loads */
+export function SkeletonPage({ back, tabs, filter, count = 4, lines = 2 }: SkeletonPageProps) {
+  return (
+    <div className={styles.page} aria-busy="true" aria-label="Loading">
+      <div className={styles.header}>
+        {back && <div className={styles.backRow}><Skeleton width="72px" height="1rem" /></div>}
+        <div className={styles.titleRow}><Skeleton width="45%" height="1.75rem" /></div>
+      </div>
+      {tabs && <Skeleton height="42px" />}
+      {filter && (
+        <div className={styles.filterRow}>
+          <Skeleton height="46px" />
+          <Skeleton width="46px" height="46px" />
+        </div>
+      )}
+      <SkeletonList count={count} lines={lines} />
+    </div>
+  );
+}

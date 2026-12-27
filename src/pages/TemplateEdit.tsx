@@ -1,7 +1,7 @@
 import { useParams, Navigate, useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { TemplateForm } from '../components/templates';
-import { SkeletonList } from '../components/common';
+import { SkeletonPage } from '../components/common';
 import { db } from '../db';
 
 export function TemplateEditPage() {
@@ -20,7 +20,7 @@ export function TemplateEditPage() {
   if (template === undefined) {
     return (
       <div className="page">
-        <SkeletonList count={4} lines={2} />
+        <SkeletonPage back />
       </div>
     );
   }

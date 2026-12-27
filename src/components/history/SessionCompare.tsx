@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db';
-import { Card, PageHeader } from '../common';
+import { Card, PageHeader, SkeletonPage } from '../common';
 import { useSession, useSessionExercises } from '../../hooks/useSessions';
 import { useRoutine } from '../../hooks/useRoutines';
 import { useSets } from '../../hooks/useSets';
@@ -165,7 +165,7 @@ export function SessionCompare({ sessionIdA, sessionIdB }: SessionCompareProps) 
   if (!sessionA || !sessionB) {
     return (
       <div className={styles.container}>
-        <p>Loading...</p>
+        <SkeletonPage back />
       </div>
     );
   }

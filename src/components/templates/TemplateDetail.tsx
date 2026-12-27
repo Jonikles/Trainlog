@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { MoreMenuItem } from '../common/MoreMenu';
 import { useNavigate, Link } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Button, ConfirmDialog, Modal, SkeletonList, PageHeader } from '../common';
+import { Button, ConfirmDialog, Modal, SkeletonPage, PageHeader } from '../common';
 import { db } from '../../db';
 import {
   duplicateTemplate,
@@ -93,7 +93,7 @@ export function TemplateDetail({ templateId }: TemplateDetailProps) {
   if (template === undefined) {
     return (
       <div className={styles.container}>
-        <SkeletonList count={4} lines={2} />
+        <SkeletonPage back />
       </div>
     );
   }

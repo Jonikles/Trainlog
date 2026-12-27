@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { MoreMenuItem } from '../common/MoreMenu';
 import { useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Button, Modal, ConfirmDialog, Select, SkeletonList, PageHeader } from '../common';
+import { Button, Modal, ConfirmDialog, Select, SkeletonPage, PageHeader } from '../common';
 import { useUnsavedChangesBlocker } from '../common/useUnsavedChangesBlocker';
 import { RoutineForm, type RoutineFormData } from './RoutineForm';
 import { RoutineCalendar } from './RoutineCalendar';
@@ -134,7 +134,7 @@ export function RoutineDetail({ routineId }: RoutineDetailProps) {
   if (routine === undefined) {
     return (
       <div className={styles.container}>
-        <SkeletonList count={4} lines={2} />
+        <SkeletonPage back />
       </div>
     );
   }

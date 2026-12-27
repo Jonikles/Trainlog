@@ -1,6 +1,7 @@
 import { useEffect, useState, lazy, Suspense } from 'react';
 import { createBrowserRouter, RouterProvider, Outlet, useLocation, Navigate, useParams } from 'react-router-dom';
-import { Nav, ErrorBoundary, SkeletonList } from './components/common';
+import { Nav, ErrorBoundary, SkeletonPage } from './components/common';
+import { pageShape } from './components/common/pageShape';
 import { UpdatePrompt } from './components/common/UpdatePrompt';
 import { SessionProvider } from './context/SessionContext';
 import { UndoProvider } from './context/UndoContext';
@@ -79,9 +80,10 @@ function prefetchPages() {
 }
 
 function PageLoader() {
+  const { pathname } = useLocation();
   return (
     <div className="page">
-      <SkeletonList count={5} lines={2} />
+      <SkeletonPage {...pageShape(pathname)} count={5} />
     </div>
   );
 }

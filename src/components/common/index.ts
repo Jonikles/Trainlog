@@ -1,12 +1,12 @@
 export { Button } from './Button';
 export { Input } from './Input';
-export { Select } from './Select';
+export { Select, type SelectOption } from './Select';
 export { Modal } from './Modal';
 export { Card } from './Card';
 export { ConfirmDialog } from './ConfirmDialog';
 export { Nav } from './Nav';
 export { ErrorBoundary } from './ErrorBoundary';
-export { SkeletonList } from './Skeleton';
+export { SkeletonList, SkeletonPage } from './Skeleton';
 export { PageHeader } from './PageHeader';
 export { MoreMenu, MoreMenuItem } from './MoreMenu';
 export { FilterBar, type ActiveFilter } from './FilterBar';

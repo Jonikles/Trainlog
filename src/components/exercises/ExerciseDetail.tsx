@@ -1,7 +1,7 @@
 import { useState, useMemo } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Button, ConfirmDialog, Modal, SkeletonList, PageHeader, MoreMenuItem } from '../common';
+import { Button, ConfirmDialog, Modal, SkeletonPage, PageHeader, MoreMenuItem } from '../common';
 import { ExerciseProgress } from '../progress/ExerciseProgress';
 import { ExerciseReminders } from '../tasks';
 import { formatMuscleGroup, formatLabel } from '../common/format';
@@ -83,7 +83,7 @@ export function ExerciseDetail() {
     return (
       <div className="page">
         <div className={styles.container}>
-          <SkeletonList count={3} lines={3} />
+          <SkeletonPage back count={3} lines={3} />
         </div>
       </div>
     );

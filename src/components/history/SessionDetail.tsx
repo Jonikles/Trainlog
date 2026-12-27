@@ -3,7 +3,7 @@ import { MoreMenuItem } from '../common/MoreMenu';
 import { PageHeader } from '../common/PageHeader';
 import { useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Button, Card, ConfirmDialog } from '../common';
+import { Button, Card, ConfirmDialog, SkeletonPage } from '../common';
 import { deleteSession, repeatSession, useSession, useSessionExercises } from '../../hooks/useSessions';
 import { useSessionContext } from '../../context/useSessionContext';
 import { useRoutine } from '../../hooks/useRoutines';
@@ -296,7 +296,7 @@ export function SessionDetail({ sessionId }: SessionDetailProps) {
   if (!session) {
     return (
       <div className={styles.container}>
-        <p>Loading...</p>
+        <SkeletonPage back />
       </div>
     );
   }
