@@ -91,6 +91,15 @@ export function initializeDatabase(): Promise<void> {
 }
 
 /**
+ * Bring freshly imported data up to date. initializeDatabase() only does its
+ * work once per app launch, so an import has to ask for the migrations again;
+ * without this an older backup stays in its old shape until the next launch.
+ */
+export function migrateImportedData(): Promise<void> {
+  return runMigrations();
+}
+
+/**
  * Sets without a weight could not earn a reps record before, so bodyweight
  * exercises have none for their past workouts. Rebuild the records of every
  * bodyweight exercise that has history. Runs once, tracked by a settings flag.

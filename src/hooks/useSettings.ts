@@ -236,6 +236,16 @@ export async function importData(json: string): Promise<{ success: boolean; mess
       }
     );
 
+    // Loaded on demand like the startup call in App.tsx, to keep the seed data out of the main bundle
+    const { migrateImportedData } = await import('../db/migrations');
+    try {
+      await migrateImportedData();
+    } catch (error) {
+      // The import itself is committed; the same migrations run again on the next launch
+      console.error('Updating imported data failed:', error);
+      return { success: true, message: 'Data imported. Restart the app to finish updating it.' };
+    }
+
     return { success: true, message: 'Data imported successfully' };
   } catch (error) {
     return {
