@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import Dexie from 'dexie';
 import { db } from '../db';
 import { collectExportData, importData } from '../hooks/useSettings';
 import type { SettingsMap } from '../types';
@@ -168,6 +169,18 @@ export async function disconnectBackup(): Promise<void> {
 let inFlight: Promise<boolean> | null = null;
 
 /**
+ * Whether anything has been written to the database (by this tab or another)
+ * since the last check found the cloud up to date. The automatic check runs
+ * every few minutes and on every app switch; without this it would read,
+ * serialise and hash the whole database each time to learn nothing changed.
+ * Starts true so the first check after launch always compares.
+ */
+let changedSinceCheck = true;
+Dexie.on('storagemutated', () => {
+  changedSinceCheck = true;
+});
+
+/**
  * Upload a snapshot if the data changed since the last upload (or always, when
  * `force`). Returns whether anything was uploaded. `overwrite` lets an empty
  * device replace a non-empty cloud backup.
@@ -178,8 +191,12 @@ export function backupNow(opts: { force?: boolean; overwrite?: boolean } = {}): 
     const key = await getSetting('backupKey');
     if (!key) return false;
 
+    if (!opts.force && !changedSinceCheck) return false;
+
     setStatus({ busy: true });
     try {
+      // Cleared before reading, so a write that lands mid-check is not missed
+      changedSinceCheck = false;
       const data = await collectExportData();
       const text = JSON.stringify(data);
       const hash = await sha256(text);
@@ -206,6 +223,8 @@ export function backupNow(opts: { force?: boolean; overwrite?: boolean } = {}): 
       setStatus({ error: null, needsRestore: false });
       return true;
     } catch (err) {
+      // Nothing was confirmed, so the next check must compare again
+      changedSinceCheck = true;
       const conflict = err instanceof BackupError && err.status === 409;
       setStatus({
         error: conflict ? null : err instanceof Error ? err.message : 'Backup failed',
