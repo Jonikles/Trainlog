@@ -607,12 +607,14 @@ export async function importTemplateIntoSession(
       updatedAt: now,
     });
 
-    // Get existing exercises count for ordering
+    // Continue after the highest existing order, not the count: after an exercise
+    // is removed the count is lower than the highest order and would collide.
     const existingExercises = await db.sessionExercises
       .where('sessionId')
       .equals(sessionId)
       .toArray();
-    await copyTemplateExercisesIntoSession(sessionId, template, existingExercises.length, now);
+    const lastOrder = existingExercises.reduce((max, se) => Math.max(max, se.order), 0);
+    await copyTemplateExercisesIntoSession(sessionId, template, lastOrder, now);
   });
 }
 
