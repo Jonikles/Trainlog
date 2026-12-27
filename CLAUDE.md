@@ -36,6 +36,8 @@ All data lives in the browser's IndexedDB on the phone; the server side is two V
 - `npm run knip` unused files, exports and dependencies.
 - `npm run analyze` build and write `dist/bundle-report.html`.
 - `npm test` vitest. Tests sit next to the code as `*.test.ts`.
+  Code that reads the database can be tested by importing `fake-indexeddb/auto` first
+  (see `src/utils/workoutData.test.ts`).
 
 ## Code review standard
 
