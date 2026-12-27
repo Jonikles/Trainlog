@@ -1,4 +1,4 @@
-import { memo, useState, useCallback, useEffect, useMemo } from 'react';
+import { memo, useState, useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { Button, Card } from '../common';
 import { SetRow } from './SetRow';
 import { SetHistory } from './SetHistory';
@@ -120,14 +120,31 @@ export const SessionExercise = memo(function SessionExercise({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [exerciseId, setsDepKey]);
 
+  // Adding a set grows the list above the button, which pushed the button down the screen
+  // on every tap. Remember where it was and scroll by the growth once the new row renders,
+  // so repeated taps land on the same spot.
+  const actionsRef = useRef<HTMLDivElement>(null);
+  const addSetAnchor = useRef<{ top: number; count: number } | null>(null);
+
+  useLayoutEffect(() => {
+    const anchor = addSetAnchor.current;
+    const el = actionsRef.current;
+    if (!anchor || !el || sets.length <= anchor.count) return;
+    addSetAnchor.current = null;
+    const shift = el.getBoundingClientRect().top - anchor.top;
+    if (shift > 0) window.scrollBy({ top: shift, behavior: 'instant' });
+  }, [sets.length]);
+
   const handleAddSet = useCallback(async () => {
+    const el = actionsRef.current;
+    if (el) addSetAnchor.current = { top: el.getBoundingClientRect().top, count: sets.length };
     // User-added sets are always blank — template only defines initial sets
     await createSet({
       sessionExerciseId,
       isWarmup: false,
       intensityTechnique: 'standard',
     });
-  }, [sessionExerciseId]);
+  }, [sessionExerciseId, sets.length]);
 
   const handleQuickFill = useCallback(async () => {
     const filled = await quickFillFromPrevious(sessionExerciseId, exerciseId);
@@ -303,7 +320,7 @@ export const SessionExercise = memo(function SessionExercise({
           })}
         </div>
 
-        <div className={styles.actions}>
+        <div className={styles.actions} ref={actionsRef}>
           <Button variant="secondary" onClick={handleAddSet} className={`${styles.actionBtn} ${styles.addSetBtn}`}>
             + Add Set
           </Button>
