@@ -6,7 +6,6 @@ import { ExercisePicker } from '../exercises';
 import { QuickAddTask, TaskReminders } from '../tasks';
 import { SessionExercise } from './SessionExercise';
 import { ExerciseGroup } from './ExerciseGroup';
-import { PlateCalculator } from './PlateCalculator';
 import { flushPendingSaves } from './pendingSaves';
 import { groupSetsBySessionExercise, setHasEmptyRequiredField, setIsCompletelyEmpty } from './setValidation';
 import { formatElapsed, formatTime } from '../common/format';
@@ -128,7 +127,6 @@ export function ActiveSession() {
 
   const [isPickerOpen, setIsPickerOpen] = useState(false);
   const [isTemplatePickerOpen, setIsTemplatePickerOpen] = useState(false);
-  const [isPlateCalcOpen, setIsPlateCalcOpen] = useState(false);
   const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
   const [showCompleteConfirm, setShowCompleteConfirm] = useState(false);
   // Untouched sets found on Complete — offered for removal instead of blocking
@@ -449,19 +447,6 @@ export function ActiveSession() {
             <span aria-hidden="true">🔔</span>
             Reminder
           </button>
-          <button
-            type="button"
-            className={styles.toolBtn}
-            onClick={() => setIsPlateCalcOpen(true)}
-            title="Plate Calculator"
-          >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <rect x="4" y="2" width="4" height="20" rx="1" />
-              <rect x="10" y="6" width="4" height="12" rx="1" />
-              <rect x="16" y="4" width="4" height="16" rx="1" />
-            </svg>
-            Plates
-          </button>
         </div>
       </div>
 
@@ -677,11 +662,6 @@ export function ActiveSession() {
           </div>
         </div>
       </Modal>
-
-      <PlateCalculator
-        isOpen={isPlateCalcOpen}
-        onClose={() => setIsPlateCalcOpen(false)}
-      />
 
       <QuickAddTask
         isOpen={isTaskModalOpen}
