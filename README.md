@@ -1,73 +1,85 @@
-# React + TypeScript + Vite
+# Trainlog
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A phone app for logging gym workouts and runs. It installs to the home screen from the browser
+(a PWA), works offline, and keeps all data on the phone. There are no accounts.
 
-Currently, two official plugins are available:
+This is a personal project, published as-is. It is not looking for contributions, and issues or
+pull requests may go unanswered. You are welcome to fork it and run your own copy.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+## What it does
 
-## React Compiler
+- **Workouts:** log sets with weight, reps or time, including warmups, supersets, drop sets,
+  myo-reps and partials. Edit past workouts and compare two of them.
+- **Templates and routines:** save workouts as templates and arrange them into a weekly or a
+  rolling routine, with a calendar of what was done, skipped or missed.
+- **Records:** weight, reps and estimated one-rep-max records per exercise, worked out from the
+  logged sets.
+- **Progressions:** bodyweight skill progressions (levels of an exercise) with level-up tracking.
+- **Running:** a run timer, manual entries, training plans, and optional sync of runs from Garmin.
+- **Analytics:** weekly volume, workout frequency, muscle group distribution and streaks.
+- **Tasks:** reminders that can be tied to an exercise and come up when you next do it.
+- **Backup:** export and import as a file, plus optional automatic cloud backup.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+It is built for a phone screen only, with a dark theme only.
 
-## Expanding the ESLint configuration
+## Run it locally
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+Needs Node 20 or newer.
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```sh
+npm install
+npm run dev      # http://localhost:3000
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+Cloud backup and Garmin sync do not work under `npm run dev`, because they need the server
+functions in `api/`, which only run on Vercel.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+Other commands:
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+| Command | What it does |
+|---|---|
+| `npm run build` | Type-check and build into `dist/` |
+| `npm test` | Run the unit tests |
+| `npm run lint` | Lint |
+| `npm run lint:review` | Stricter lint used for code reviews |
+| `npm run knip` | Find unused files, exports and dependencies |
+| `npm run analyze` | Build and write a bundle size report to `dist/bundle-report.html` |
+
+## Deploy your own
+
+The app is a static site plus two optional server functions, set up for [Vercel](https://vercel.com).
+Import the repository there and it deploys without further settings. The app itself works
+without either function.
+
+**Cloud backup** (`api/backup.ts`) keeps one snapshot per day, the newest 30, so the data survives
+the app being removed from the phone:
+
+1. In the Vercel project, create a Blob store with **private** access and connect it to the project.
+2. Add an environment variable `BACKUP_SECRET` with a long random value, then redeploy.
+3. Enter the same value in the app under Settings, Backup.
+
+**Garmin sync** (`api/garmin.ts`) needs no server settings. It relays requests to Garmin's
+Personal API using your own Personal API key, which you enter in the app and which is not stored
+on the server.
+
+## How it is built
+
+React 19, TypeScript and Vite. Data is stored in IndexedDB through Dexie. Charts use Recharts.
+
+- `src/db/` database schema, starting data and migrations
+- `src/hooks/` reading and writing data
+- `src/utils/` logic without any UI (records, streaks, run statistics, backup, Garmin sync)
+- `src/data/` built-in exercises, progressions and run plans
+- `src/components/`, `src/pages/` the screens
+- `api/` the two Vercel functions
+
+`CLAUDE.md` holds the project's working notes and conventions.
+
+## Security
+
+To report a security problem, use GitHub's private vulnerability reporting on this repository
+(Security tab, Report a vulnerability) rather than a public issue.
+
+## License
+
+[MIT](LICENSE)
