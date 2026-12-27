@@ -50,6 +50,8 @@ export interface Run {
   bestEfforts?: RunBestEffort[];
   /** Synced runs: splits/best efforts fetched (they need a second, per-run request) */
   detailsFetched?: boolean;
+  /** Synced runs: how many times fetching the details failed (the sync gives up after a few) */
+  detailsFailures?: number;
   notes?: string;
   createdAt: number;
   updatedAt: number;

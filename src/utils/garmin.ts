@@ -17,6 +17,8 @@ const INITIAL_SYNC_DAYS = 365;
 const PAGE_SIZE = 40;
 /** Per-run FIT downloads per sync (splits / best efforts); the rest follow on later syncs */
 const MAX_DETAIL_FETCHES = 15;
+/** A run whose details keep failing (e.g. a file that cannot be read) is dropped from the queue after this many tries */
+const MAX_DETAIL_FAILURES = 3;
 
 export class GarminError extends Error {
   readonly status?: number;
@@ -214,6 +216,8 @@ export async function syncGarminRuns(): Promise<SyncResult> {
     .filter((r) => r.source === 'garmin' && !r.detailsFetched && r.garminId != null)
     .toArray();
   let fetched = 0;
+  let succeeded = 0;
+  const failed: Run[] = [];
   for (const run of needDetails.slice(0, MAX_DETAIL_FETCHES)) {
     try {
       const d = await callFunction<GarminDetails>({ action: 'details', key, activityId: run.garminId });
@@ -226,6 +230,7 @@ export async function syncGarminRuns(): Promise<SyncResult> {
         updatedAt: Date.now(),
       });
       fetched++;
+      succeeded++;
     } catch (err) {
       if (err instanceof GarminError && err.status === 404) {
         // Deleted on Garmin — keep the summary, stop asking
@@ -234,7 +239,23 @@ export async function syncGarminRuns(): Promise<SyncResult> {
         continue;
       }
       if (err instanceof GarminError && err.status === 429) break; // try the rest next time
-      throw err;
+      // No status = offline; 401 = the key stopped working. Neither is about this run.
+      if (!(err instanceof GarminError) || err.status === undefined || err.status === 401) throw err;
+      // This run failed. Note it and move on, so one bad file cannot hold up the older runs.
+      failed.push(run);
+      // Several failures and no success yet looks like Garmin being down: stop for now
+      if (succeeded === 0 && failed.length >= MAX_DETAIL_FAILURES) break;
+    }
+  }
+
+  // Only count a failure against a run when another run worked in the same sync,
+  // which shows the fault is that run and not the service.
+  if (succeeded > 0) {
+    for (const run of failed) {
+      const failures = (run.detailsFailures ?? 0) + 1;
+      const giveUp = failures >= MAX_DETAIL_FAILURES;
+      await db.runs.update(run.id, { detailsFailures: failures, ...(giveUp ? { detailsFetched: true } : {}) });
+      if (giveUp) fetched++;
     }
   }
 
