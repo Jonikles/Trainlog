@@ -1,7 +1,7 @@
 import { useState, useMemo, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Select, Button, ConfirmDialog, SkeletonList } from '../common';
+import { Button, ConfirmDialog, SkeletonList, PageHeader, MoreMenuItem, Segmented } from '../common';
 import { deleteSession } from '../../hooks/useSessions';
 import { db } from '../../db';
 import type { Run, Session } from '../../types';
@@ -11,7 +11,6 @@ import { RunCard } from '../running';
 import { useRunRecords } from '../../hooks/useRuns';
 import { CalendarView } from './CalendarView';
 import { HistoryFilterPanel } from './HistoryFilterPanel';
-import { HistoryMoreMenu } from './HistoryMoreMenu';
 import { runDurationMinutes, useHistoryFilters } from './useHistoryFilters';
 import { formatDuration, formatGroupDate, formatTime, formatVolume, getDurationMinutes } from '../common/format';
 import { useSetting } from '../../hooks/useSettings';
@@ -274,39 +273,37 @@ export function SessionHistory() {
 
   return (
     <div className={styles.container}>
-      <header className={styles.header}>
-        <h1 className="page-title">History</h1>
-        <div className={styles.headerRight}>
-          {!isLoading && (
-            <span className={styles.count}>
-              <span className="num">{sessions.length}</span> sessions
-              {runs.length > 0 && <> · <span className="num">{runs.length}</span> run{runs.length === 1 ? '' : 's'}</>}
-            </span>
-          )}
-          <Select
-            value={f.sortBy}
-            onChange={(e) => f.setSortBy(e.target.value)}
-            aria-label="Sort"
-            options={[
-              { value: 'date-desc', label: 'Newest first' },
-              { value: 'date-asc', label: 'Oldest first' },
-              { value: 'duration-desc', label: 'Longest first' },
-              { value: 'duration-asc', label: 'Shortest first' },
-              { value: 'prs-desc', label: 'Most PRs first' },
-            ]}
-          />
-          <HistoryMoreMenu
-            viewMode={viewMode}
-            onViewModeChange={setViewMode}
-            onExport={handleExport}
-            selectionMode={selectionMode}
-            onToggleSelectionMode={() => {
-              setSelectionMode(!selectionMode);
-              setSelectedIds(new Set());
-            }}
-          />
-        </div>
-      </header>
+      <PageHeader
+        title="History"
+        menu={(close) => (
+          <>
+            <MoreMenuItem onClick={() => { close(); setSelectionMode(!selectionMode); setSelectedIds(new Set()); }}>
+              {selectionMode ? 'Cancel selection' : 'Select workouts'}
+            </MoreMenuItem>
+            <MoreMenuItem onClick={() => { close(); handleExport('csv'); }}>Export CSV</MoreMenuItem>
+            <MoreMenuItem onClick={() => { close(); handleExport('json'); }}>Export JSON</MoreMenuItem>
+          </>
+        )}
+      >
+        {!isLoading && (
+          <span className={styles.count}>
+            <span className="num">{sessions.length}</span> workouts
+            {runs.length > 0 && <> · <span className="num">{runs.length}</span> run{runs.length === 1 ? '' : 's'}</>}
+          </span>
+        )}
+      </PageHeader>
+
+      <div className={styles.viewSwitch}>
+        <Segmented
+          label="View"
+          value={viewMode}
+          onChange={setViewMode}
+          options={[
+            { value: 'list', label: 'List' },
+            { value: 'calendar', label: 'Calendar' },
+          ]}
+        />
+      </div>
 
       {selectionMode && (
         <div className={styles.selectionBar}>

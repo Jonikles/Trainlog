@@ -1,7 +1,9 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Button, ConfirmDialog } from '../components/common';
+import { Button, ConfirmDialog, PageHeader } from '../components/common';
+import { Icon } from '../components/common/Nav';
+import { GeneralReminders } from '../components/tasks';
 import { useRoutine, useTodaysTemplate } from '../hooks/useRoutines';
 import {
   startSessionFromTemplate,
@@ -635,22 +637,30 @@ export function Home() {
 
   return (
     <div className="page">
-      <header className={styles.header}>
-        {hasRoutine ? (
-          <Link to={`/routines/${activeRoutine.id}`} className={`eyebrow ${styles.routineLink}`}>
+      <PageHeader
+        title={greetingFor(now)}
+        eyebrow={hasRoutine ? (
+          <Link to={`/routines/${activeRoutine.id}`} className={styles.routineLink}>
             <span className={styles.routineName}>{activeRoutine.name}</span>
             <ChevronIcon />
           </Link>
         ) : (
-          <span className="eyebrow">Trainlog</span>
+          'Trainlog'
         )}
-        <h1 className={`page-title ${styles.greeting}`}>{greetingFor(now)}</h1>
+        action={
+          <Link to="/settings" className="icon-btn" aria-label="Settings" title="Settings">
+            <Icon name="settings" size={22} />
+          </Link>
+        }
+      >
         <p className={styles.date}>
           {now.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })}
         </p>
-      </header>
+      </PageHeader>
 
       {hero}
+
+      <GeneralReminders className={styles.section} />
 
       {showBlankLink && (
         <button type="button" className={styles.blankLink} onClick={handleStartBlank} disabled={busy}>

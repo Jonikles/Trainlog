@@ -6,25 +6,6 @@
   overflow-x: hidden;
 }
 
-.header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: var(--space-sm);
-  padding-top: var(--space-xs);
-}
-
-.header h1 {
-  margin: 0;
-}
-
-.headerRight {
-  display: flex;
-  align-items: center;
-  gap: var(--space-sm);
-}
-
 .count {
   font-size: var(--text-sm);
   font-weight: 550;
@@ -34,15 +15,7 @@
 }
 
 @media (max-width: 480px) {
-  .header {
-    flex-direction: column;
-    align-items: stretch;
-    gap: var(--space-xs);
-  }
 
-  .headerRight {
-    width: 100%;
-  }
 }
 
 /* Segmented controls (view toggle, ANY/ALL) */
@@ -102,60 +75,10 @@
   min-width: 0;
 }
 
-.filtersToggle {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-shrink: 0;
-  min-height: 46px;
-  padding: 0 14px;
-  font-family: inherit;
-  font-size: var(--text-sm);
-  font-weight: 600;
-  color: var(--color-text-secondary);
-  background: var(--color-surface-2);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  box-shadow: var(--highlight-top);
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  transition: background-color var(--transition-fast), color var(--transition-fast);
-}
-
-.filtersToggle:hover {
-  background: var(--color-surface-3);
-  color: var(--color-text);
-}
-
 .filtersToggleOpen {
   color: var(--color-text);
   background: var(--color-surface-3);
   border-color: var(--color-accent-muted);
-}
-
-.filterBadge {
-  min-width: 20px;
-  height: 20px;
-  padding: 0 6px;
-  border-radius: var(--radius-full);
-  background: var(--color-accent);
-  color: var(--color-on-accent);
-  font-size: var(--text-xs);
-  font-weight: 750;
-  line-height: 20px;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-}
-
-.filterPanel {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: var(--space-md);
-  background: var(--color-surface-1);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-md), var(--highlight-top);
 }
 
 .filterGrid {
@@ -486,4 +409,8 @@
   text-align: center;
   color: var(--color-text-muted);
   padding: var(--space-xl);
+}
+
+.viewSwitch {
+  margin-bottom: var(--space-md);
 }

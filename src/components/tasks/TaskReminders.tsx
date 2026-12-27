@@ -22,9 +22,9 @@ function ReminderItem({ task, showExercise }: { task: Task; showExercise: boolea
   );
 }
 
-function ReminderBox({ tasks, showExercise, children }: { tasks: Task[]; showExercise: boolean; children?: React.ReactNode }) {
+function ReminderBox({ tasks, showExercise, children, className = '' }: { tasks: Task[]; showExercise: boolean; children?: React.ReactNode; className?: string }) {
   return (
-    <div className={styles.container}>
+    <div className={`${styles.container} ${className}`}>
       <div className={styles.header}>
         <span className={styles.icon} aria-hidden="true">🔔</span>
         <span className={styles.title}>Reminders</span>
@@ -49,13 +49,13 @@ export function TaskReminders({ exerciseIds }: { exerciseIds: string[] }) {
 }
 
 /** On the Today screen: reminders not tied to an exercise */
-export function GeneralReminders() {
+export function GeneralReminders({ className }: { className?: string }) {
   const tasks = useLiveQuery(
     () => db.tasks.filter((t) => !t.isCompleted && !t.dueExerciseId).toArray(),
     [],
   );
   if (!tasks || tasks.length === 0) return null;
-  return <ReminderBox tasks={tasks} showExercise={false} />;
+  return <ReminderBox tasks={tasks} showExercise={false} className={className} />;
 }
 
 /** On an exercise's page: its reminders, plus a field to add one */
