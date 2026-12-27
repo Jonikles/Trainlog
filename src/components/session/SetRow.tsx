@@ -1,6 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { useClickOutside } from './useClickOutside';
-import { Input, Button } from '../common';
+import { Input, Button, Modal } from '../common';
 import { PRNotification } from './PRNotification';
 import type { Set, IntensityTechnique, ExerciseField, PR, TechniqueData, MyoRepsTechniqueData, DropSetTechniqueData, PartialsTechniqueData } from '../../types';
 import { updateSet, deleteSet, type UpdateSetInput } from '../../hooks/useSets';
@@ -65,7 +64,6 @@ export function SetRow({ set, setNumber, defaultFields, showValidation, livePRs,
   const [isWarmup, setIsWarmup] = useState(set.isWarmup);
   const [technique, setTechnique] = useState<IntensityTechnique>(set.intensityTechnique ?? 'standard');
   const [showTypePicker, setShowTypePicker] = useState(false);
-  const typePickerRef = useRef<HTMLDivElement>(null);
 
   // ── Technique-specific state (seeded from stored data, re-seeded on type change) ──
   const [myoActivationReps, setMyoActivationReps] = useState<string>(
@@ -103,9 +101,7 @@ export function SetRow({ set, setNumber, defaultFields, showValidation, livePRs,
 
   const markDirty = () => { dirtyRef.current = true; };
 
-  // Close type picker when clicking outside
   const closeTypePicker = useCallback(() => setShowTypePicker(false), []);
-  useClickOutside(typePickerRef, showTypePicker, closeTypePicker);
 
   /** Primary reps as currently shown, accounting for the active technique UI */
   const getPrimaryReps = (): string => {
@@ -438,7 +434,7 @@ export function SetRow({ set, setNumber, defaultFields, showValidation, livePRs,
   const hasAdvancedTechniqueUI = !hasStandardInputs;
 
   return (
-    <div className={`${styles.row} ${isWarmup ? styles.warmup : ''} ${hasAdvancedTechniqueUI ? styles.expandedRow : ''} ${showTypePicker ? styles.pickerOpen : ''}`}>
+    <div className={`${styles.row} ${isWarmup ? styles.warmup : ''} ${hasAdvancedTechniqueUI ? styles.expandedRow : ''}`}>
       <div className={styles.mainRow}>
         <button
           type="button"
@@ -451,19 +447,20 @@ export function SetRow({ set, setNumber, defaultFields, showValidation, livePRs,
           {isWarmup ? 'W' : setNumber}
         </button>
 
-        <div className={styles.typePickerWrapper} ref={typePickerRef}>
+        <div className={styles.typePickerWrapper}>
           <button
             type="button"
             className={styles.typeSwapButton}
-            onClick={() => setShowTypePicker(!showTypePicker)}
+            onClick={() => setShowTypePicker(true)}
             title={`Set type: ${currentTypeInfo.label}`}
             aria-label={`Set type: ${currentTypeInfo.label}`}
           >
             <span className={styles.typeShort}>{currentTypeInfo.short}</span>
             <span className={styles.typeSwapIcon} aria-hidden="true">▾</span>
           </button>
-          {showTypePicker && (
-            <div className={styles.typePickerDropdown}>
+          {/* A sheet rather than a dropdown: a dropdown on the last set ran under the tab bar */}
+          <Modal isOpen={showTypePicker} onClose={closeTypePicker} title="Set type">
+            <div className={styles.typePickerList}>
               {SET_TYPES.map((type) => (
                 <button
                   type="button"
@@ -476,7 +473,7 @@ export function SetRow({ set, setNumber, defaultFields, showValidation, livePRs,
                 </button>
               ))}
             </div>
-          )}
+          </Modal>
         </div>
 
         {hasStandardInputs ? renderStandardInputs() : <div className={styles.fields} />}
