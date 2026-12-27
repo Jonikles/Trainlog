@@ -1,9 +1,11 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button, Input, ConfirmDialog } from '../common';
 import { ExercisePicker } from '../exercises';
 import { SetRow } from '../session/SetRow';
 import { useDebouncedSave } from '../session/useDebouncedSave';
+import { flushPendingSaves } from '../session/pendingSaves';
+import { rebuildExercisePRs } from '../../utils/pr';
 import {
   useSession,
   useSessionExercises,
@@ -113,6 +115,28 @@ export function SessionEditor({ sessionId }: SessionEditorProps) {
     }
     setHasInitialized(true);
   }
+
+  // Personal records are written when a workout is completed, so edits made here
+  // would leave them stale. Remember every exercise shown in this editor (including
+  // ones removed along the way) and rebuild their records when the editor closes.
+  const touchedExerciseIds = useRef(new Set<string>());
+  useEffect(() => {
+    for (const se of sessionExercises) touchedExerciseIds.current.add(se.exerciseId);
+  }, [sessionExercises]);
+  useEffect(() => {
+    const touched = touchedExerciseIds.current;
+    return () => {
+      void (async () => {
+        try {
+          // Set rows may still hold a debounced edit; write those first
+          await flushPendingSaves();
+          for (const exerciseId of touched) await rebuildExercisePRs(exerciseId);
+        } catch (err) {
+          console.error('Rebuilding personal records failed:', err);
+        }
+      })();
+    };
+  }, []);
 
   const sortedExercises = useMemo(() => {
     return [...sessionExercises].sort((a, b) => a.order - b.order);

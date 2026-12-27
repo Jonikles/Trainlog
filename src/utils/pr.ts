@@ -1,104 +1,16 @@
 import { db } from '../db';
 import type { PR, PRType, Set } from '../types';
-import { calculateE1RM, isE1RMValid } from './e1rm';
-import { getPrimaryWeightAndReps, isE1RMEligible } from './volume';
+import { getPrimaryWeightAndReps } from './volume';
+import {
+  findBestCandidates,
+  isPREligibleSet,
+  replayExercisePRs,
+  SET_PR_TYPES,
+  type HistoricalSet,
+  type MaxByType,
+  type PRReplayBatch,
+} from './prRules';
 import { isRealWorkout } from './session';
-
-/** The single best candidate value per PR type, and which set achieved it */
-type BestCandidates = Partial<Record<'weight' | 'reps' | 'e1rm', { value: number; setId: string }>>;
-
-type MaxByType = Record<'weight' | 'reps' | 'e1rm', number>;
-
-/** Weight/reps of a previously completed, PR-eligible set of the same exercise */
-interface HistoricalSet {
-  weight: number;
-  reps: number;
-}
-
-const PR_ELIGIBLE_TECHNIQUES = ['standard', 'failure', 'forcedreps'];
-
-/**
- * Whether a set can produce a weight/reps/e1RM PR: a working set (not warmup)
- * with both weight and reps, using a technique whose numbers are comparable.
- * Shared by the save path, the live preview and the historical comparison.
- */
-function isPREligibleSet(set: Set): boolean {
-  return (
-    !set.isWarmup &&
-    !!set.weight &&
-    !!set.reps &&
-    PR_ELIGIBLE_TECHNIQUES.includes(set.intensityTechnique ?? 'standard')
-  );
-}
-
-/**
- * Find, across a set of exercise sets, the single best candidate per PR type
- * that beats the existing records. Shared by the save and preview paths so
- * eligibility and "best set wins" logic can't drift between them.
- *
- * A reps PR means more reps than ever before AT YOUR TOP WEIGHT (the higher of
- * the historical weight PR and any set in this batch), compared against the
- * most reps previously achieved at that weight or heavier. More reps at a
- * lighter weight isn't a meaningful record, and the first time at a brand-new
- * top weight is already a weight PR, so it doesn't also count as a reps PR.
- */
-function findBestCandidates(
-  allSets: Set[],
-  maxByType: MaxByType,
-  history: HistoricalSet[]
-): { best: BestCandidates; previousRepsAtTop: number } {
-  const best: BestCandidates = {};
-  const sets = allSets.filter(isPREligibleSet);
-
-  let topWeight = maxByType.weight;
-  for (const set of sets) {
-    const { weight } = getPrimaryWeightAndReps(set);
-    if (weight > topWeight) topWeight = weight;
-  }
-
-  let previousRepsAtTop = 0;
-  for (const h of history) {
-    if (h.weight >= topWeight && h.reps > previousRepsAtTop) previousRepsAtTop = h.reps;
-  }
-
-  for (const set of sets) {
-    const { weight, reps } = getPrimaryWeightAndReps(set);
-    if (weight <= 0 || reps <= 0) continue;
-
-    if (
-      weight > maxByType.weight &&
-      (!best.weight ||
-        weight > best.weight.value ||
-        // same weight: credit the set with more reps
-        (weight === best.weight.value && reps > getRepsOf(sets, best.weight.setId)))
-    ) {
-      best.weight = { value: weight, setId: set.id };
-    }
-
-    if (
-      weight >= topWeight &&
-      previousRepsAtTop > 0 &&
-      reps > previousRepsAtTop &&
-      (!best.reps || reps > best.reps.value)
-    ) {
-      best.reps = { value: reps, setId: set.id };
-    }
-
-    if (isE1RMValid(reps) && isE1RMEligible(set.intensityTechnique)) {
-      const e1rm = calculateE1RM(weight, reps);
-      if (e1rm > maxByType.e1rm && (!best.e1rm || e1rm > best.e1rm.value)) {
-        best.e1rm = { value: e1rm, setId: set.id };
-      }
-    }
-  }
-
-  return { best, previousRepsAtTop };
-}
-
-function getRepsOf(sets: Set[], setId: string): number {
-  const s = sets.find((x) => x.id === setId);
-  return s ? getPrimaryWeightAndReps(s).reps : 0;
-}
 
 async function getMaxByType(exerciseId: string): Promise<MaxByType> {
   const existingPRs = await db.prs.where('exerciseId').equals(exerciseId).toArray();
@@ -227,6 +139,58 @@ export async function previewExercisePRs(
   }
 
   return bySet;
+}
+
+/**
+ * Rebuild an exercise's weight / reps / e1RM records from its set history.
+ *
+ * Records are normally written once, when a workout is completed. Editing a
+ * past workout changes the sets underneath them, so after such an edit the
+ * records are recomputed from scratch. "Level Up" records are left alone.
+ */
+export async function rebuildExercisePRs(exerciseId: string): Promise<void> {
+  await db.transaction('rw', [db.sessions, db.sessionExercises, db.sets, db.prs], async () => {
+    const sessionExercises = await db.sessionExercises.where('exerciseId').equals(exerciseId).toArray();
+    const sessions = await db.sessions.bulkGet([...new Set(sessionExercises.map((se) => se.sessionId))]);
+    const sessionById = new Map(
+      sessions.filter((s) => s != null && isRealWorkout(s)).map((s) => [s!.id, s!])
+    );
+
+    const completed = sessionExercises
+      .filter((se) => sessionById.has(se.sessionId))
+      .sort((a, b) => {
+        const sa = sessionById.get(a.sessionId)!;
+        const sb = sessionById.get(b.sessionId)!;
+        return sa.startedAt - sb.startedAt || a.order - b.order;
+      });
+
+    const sets = completed.length > 0
+      ? await db.sets.where('sessionExerciseId').anyOf(completed.map((se) => se.id)).toArray()
+      : [];
+    const setsBySessionExercise = new Map<string, Set[]>();
+    for (const set of sets) {
+      const list = setsBySessionExercise.get(set.sessionExerciseId) ?? [];
+      list.push(set);
+      setsBySessionExercise.set(set.sessionExerciseId, list);
+    }
+
+    const batches: PRReplayBatch[] = completed.map((se) => {
+      const session = sessionById.get(se.sessionId)!;
+      return {
+        achievedAt: session.completedAt ?? session.startedAt,
+        sets: (setsBySessionExercise.get(se.id) ?? []).sort((a, b) => a.order - b.order),
+      };
+    });
+
+    const setPRTypes: readonly string[] = SET_PR_TYPES;
+    await db.prs
+      .where('exerciseId')
+      .equals(exerciseId)
+      .filter((pr) => setPRTypes.includes(pr.type))
+      .delete();
+    const rebuilt = replayExercisePRs(exerciseId, batches);
+    if (rebuilt.length > 0) await db.prs.bulkAdd(rebuilt);
+  });
 }
 
 /**
