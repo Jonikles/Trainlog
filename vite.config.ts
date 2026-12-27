@@ -7,6 +7,8 @@ import pkg from './package.json'
 export default defineConfig(({ mode }) => ({
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
+    // Changes with every build; used to run once-per-update work
+    __BUILD_ID__: JSON.stringify(Date.now().toString(36)),
   },
   plugins: [
     react(),
