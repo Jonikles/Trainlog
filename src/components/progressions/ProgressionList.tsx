@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Input } from '../common';
+import { PageHeader, FilterBar } from '../common';
+import { TrainTabs } from '../train/TrainTabs';
 import {
   PROGRESSION_DEFINITIONS,
   PROGRESSION_CATEGORIES,
@@ -58,18 +59,15 @@ export function ProgressionList() {
 
   return (
     <div className={styles.container}>
-      <header className={styles.header}>
-        <span className="eyebrow">Overcoming Gravity</span>
-        <h1 className="page-title">Progressions</h1>
-      </header>
+      <PageHeader title="Train" />
+      <TrainTabs />
 
-      <Input
-        type="search"
-        placeholder="Search progressions…"
-        aria-label="Search progressions"
-        value={searchQuery}
-        onChange={(e) => setSearchQuery(e.target.value)}
-      />
+      <p className={styles.intro}>
+        Bodyweight skills broken into levels, from easiest to hardest, following the book
+        Overcoming Gravity. Log the exercise for a level and it counts toward that skill.
+      </p>
+
+      <FilterBar search={searchQuery} onSearch={setSearchQuery} placeholder="Search progressions" />
 
       <div className={styles.categories}>
         {filteredCategories.map((cat) => {

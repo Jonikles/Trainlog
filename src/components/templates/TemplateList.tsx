@@ -1,6 +1,8 @@
 import { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Input, Select, Button } from '../common';
+import { Select, Button, PageHeader, FilterBar, type ActiveFilter } from '../common';
+import { NAME_SORT_OPTIONS, nameSortLabel, type NameSort } from '../common/sort';
+import { TrainTabs } from '../train/TrainTabs';
 import { TemplateCard } from './TemplateCard';
 import { useTemplates } from '../../hooks/useTemplates';
 import { usePersistedState } from '../../hooks/usePersistedState';
@@ -8,7 +10,6 @@ import { useScrollRestore } from '../../hooks/useScrollRestore';
 import type { Template } from '../../types';
 import styles from './TemplateList.module.css';
 
-type SortOrder = 'recent' | 'name-asc' | 'name-desc';
 
 /** Stable fallback while live queries load, so memo deps don't change every render */
 const NO_TEMPLATES: Template[] = [];
@@ -17,7 +18,7 @@ export function TemplateList() {
     const navigate = useNavigate();
     useScrollRestore();
     const [searchQuery, setSearchQuery] = usePersistedState('templates.search', '');
-    const [sortOrder, setSortOrder] = usePersistedState<SortOrder>('templates.sort', 'recent');
+    const [sortOrder, setSortOrder] = usePersistedState<NameSort>('templates.sort', 'recent');
 
     const templates = useTemplates({
         search: searchQuery,
@@ -40,31 +41,33 @@ export function TemplateList() {
         return list;
     }, [templates, sortOrder]);
 
+    const activeFilters: ActiveFilter[] = sortOrder === 'recent'
+        ? []
+        : [{ key: 'sort', label: nameSortLabel(sortOrder), onRemove: () => setSortOrder('recent') }];
+
     return (
         <div className={styles.container}>
-            <header className={styles.header}>
-                <h1 className="page-title">Templates</h1>
-                <Button size="sm" onClick={() => navigate('/templates/new')} className={styles.newBtn}>
-                    + New Template
-                </Button>
-            </header>
+            <PageHeader
+                title="Train"
+                action={<Button size="sm" onClick={() => navigate('/templates/new')}>+ New</Button>}
+            />
+            <TrainTabs />
 
-            <div className={styles.filters}>
-                <Input
-                    placeholder="Search templates..."
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                />
+            <FilterBar
+                search={searchQuery}
+                onSearch={setSearchQuery}
+                placeholder="Search templates"
+                active={activeFilters}
+                onClearAll={() => setSortOrder('recent')}
+                sheetTitle="Sort templates"
+            >
                 <Select
+                    label="Sort by"
                     value={sortOrder}
-                    onChange={(e) => setSortOrder(e.target.value as SortOrder)}
-                    options={[
-                        { value: 'recent', label: 'Recent' },
-                        { value: 'name-asc', label: 'A → Z' },
-                        { value: 'name-desc', label: 'Z → A' },
-                    ]}
+                    onChange={(e) => setSortOrder(e.target.value as NameSort)}
+                    options={NAME_SORT_OPTIONS}
                 />
-            </div>
+            </FilterBar>
             <div className={styles.list}>
                 {sortedTemplates.map((template) => (
                     <TemplateCard key={template.id} template={template} />

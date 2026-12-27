@@ -2,7 +2,9 @@ import { useState, useMemo, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db';
-import { Input, Select, Button, Modal } from '../common';
+import { Select, Button, Modal, PageHeader, FilterBar, type ActiveFilter } from '../common';
+import { NAME_SORT_OPTIONS, nameSortLabel, type NameSort } from '../common/sort';
+import { TrainTabs } from '../train/TrainTabs';
 import { RoutineCard } from './RoutineCard';
 import { RoutineForm, type RoutineFormData } from './RoutineForm';
 import {
@@ -16,7 +18,6 @@ import { useScrollRestore } from '../../hooks/useScrollRestore';
 import type { RoutineType } from '../../types';
 import styles from './RoutineList.module.css';
 
-type SortOrder = 'recent' | 'name-asc' | 'name-desc';
 
 const DRAFT_ROUTINE_KEY = 'draftRoutineId';
 
@@ -26,7 +27,7 @@ export function RoutineList() {
   const activeRoutineId = useSetting('activeRoutineId');
   const [searchQuery, setSearchQuery] = usePersistedState('routines.search', '');
   const [typeFilter, setTypeFilter] = usePersistedState<RoutineType | ''>('routines.type', '');
-  const [sortOrder, setSortOrder] = usePersistedState<SortOrder>('routines.sort', 'recent');
+  const [sortOrder, setSortOrder] = usePersistedState<NameSort>('routines.sort', 'recent');
 
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
@@ -92,28 +93,32 @@ export function RoutineList() {
   };
 
   const clearFilters = () => {
-    setSearchQuery('');
     setTypeFilter('');
+    setSortOrder('recent');
   };
 
-  const hasFilters = searchQuery || typeFilter;
+  const activeFilters: ActiveFilter[] = [];
+  if (typeFilter) activeFilters.push({ key: 'type', label: typeFilter === 'fixed' ? 'Fixed' : 'Rolling', onRemove: () => setTypeFilter('') });
+  if (sortOrder !== 'recent') activeFilters.push({ key: 'sort', label: nameSortLabel(sortOrder), onRemove: () => setSortOrder('recent') });
 
   return (
     <div className={styles.container}>
-      <header className={styles.header}>
-        <h1 className="page-title">Routines</h1>
-        <Button size="sm" onClick={() => setIsCreateModalOpen(true)} className={styles.newBtn}>
-          + New Routine
-        </Button>
-      </header>
+      <PageHeader
+        title="Train"
+        action={<Button size="sm" onClick={() => setIsCreateModalOpen(true)}>+ New</Button>}
+      />
+      <TrainTabs />
 
-      <div className={styles.filters}>
-        <Input
-          placeholder="Search routines..."
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-        />
+      <FilterBar
+        search={searchQuery}
+        onSearch={setSearchQuery}
+        placeholder="Search routines"
+        active={activeFilters}
+        onClearAll={clearFilters}
+        sheetTitle="Filter routines"
+      >
         <Select
+          label="Type"
           value={typeFilter}
           onChange={(e) => setTypeFilter(e.target.value as RoutineType | '')}
           options={[
@@ -123,20 +128,12 @@ export function RoutineList() {
           placeholder="All types"
         />
         <Select
-            value={sortOrder}
-            onChange={(e) => setSortOrder(e.target.value as SortOrder)}
-            options={[
-                { value: 'recent', label: 'Recent' },
-                { value: 'name-asc', label: 'A → Z' },
-                { value: 'name-desc', label: 'Z → A' },
-            ]}
+          label="Sort by"
+          value={sortOrder}
+          onChange={(e) => setSortOrder(e.target.value as NameSort)}
+          options={NAME_SORT_OPTIONS}
         />
-        {hasFilters && (
-          <Button variant="ghost" size="sm" onClick={clearFilters}>
-            Clear
-          </Button>
-        )}
-      </div>
+      </FilterBar>
 
       <div className={styles.toggleRow}>
         <span className={styles.count}>
@@ -160,7 +157,7 @@ export function RoutineList() {
         ))}
         {sortedRoutines.length === 0 && (
             <p className={styles.empty}>
-                {hasFilters
+                {searchQuery || typeFilter
                     ? 'No routines match your filters.'
                     : 'No routines yet. Create one to get started.'}
             </p>

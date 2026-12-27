@@ -1,6 +1,7 @@
 import { memo, useState, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Input, Select, Button, Modal } from '../common';
+import { Select, Button, Modal, PageHeader, FilterBar, Segmented, type ActiveFilter } from '../common';
+import { TrainTabs } from '../train/TrainTabs';
 import { formatMuscleGroup, formatLabel } from '../common/format';
 import { ExerciseCard, type ProgressionLevelMap } from './ExerciseCard';
 import { ExerciseForm, type ExerciseFormData } from './ExerciseForm';
@@ -33,6 +34,23 @@ function entryLevel(entry: ExerciseListEntry): number | undefined {
   return entry.kind === 'exercise' ? entry.exercise.progressionLevel : undefined;
 }
 
+const SORT_OPTIONS: { value: ExerciseSortOption; label: string }[] = [
+  { value: 'name-asc', label: 'Name A → Z' },
+  { value: 'name-desc', label: 'Name Z → A' },
+  { value: 'level-asc', label: 'Level, easiest first' },
+  { value: 'level-desc', label: 'Level, hardest first' },
+];
+
+const SHOW_OPTIONS = [
+  { value: 'all', label: 'All exercises' },
+  { value: 'favorites', label: '★ Favorites' },
+] as const;
+
+const MATCH_OPTIONS: readonly { value: FilterMode; label: string }[] = [
+  { value: 'any', label: 'Any' },
+  { value: 'all', label: 'All' },
+];
+
 export function ExerciseList() {
   const navigate = useNavigate();
   useScrollRestore();
@@ -48,9 +66,6 @@ export function ExerciseList() {
 
   const [showFavoritesOnly, setShowFavoritesOnly] = usePersistedState('exercises.favoritesOnly', false);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
-  const [isFiltersExpanded, setIsFiltersExpanded] = usePersistedState('exercises.filtersExpanded', false);
-  const [isMuscleFilterExpanded, setIsMuscleFilterExpanded] = usePersistedState('exercises.muscleExpanded', false);
-  const [isLevelFilterExpanded, setIsLevelFilterExpanded] = usePersistedState('exercises.levelExpanded', false);
 
   // One live query for the whole library; everything else is derived in memory
   const { exercises, index } = useFamilyIndex();
@@ -171,7 +186,7 @@ export function ExerciseList() {
   };
 
   const clearFilters = () => {
-    setSearchQuery('');
+    setSortOption('name-asc');
     setMuscleGroupFilters([]);
     setEquipmentFilter('');
     setMovementFilter('');
@@ -182,210 +197,120 @@ export function ExerciseList() {
 
   const hasFilters = searchQuery || muscleGroupFilters.length > 0 || equipmentFilter || movementFilter || progressionFilter || selectedLevels.length > 0 || showFavoritesOnly;
 
-  const activeFilterCount =
-    (muscleGroupFilters.length > 0 ? 1 : 0) +
-    (equipmentFilter ? 1 : 0) +
-    (movementFilter ? 1 : 0) +
-    (progressionFilter ? 1 : 0) +
-    (selectedLevels.length > 0 ? 1 : 0);
+  const activeFilters: ActiveFilter[] = [];
+  if (showFavoritesOnly) activeFilters.push({ key: 'fav', label: '★ Favorites', onRemove: () => setShowFavoritesOnly(false) });
+  if (muscleGroupFilters.length > 0) {
+    const names = muscleGroupFilters.map(formatMuscleGroup);
+    const joiner = filterMode === 'all' ? ' + ' : ' or ';
+    activeFilters.push({ key: 'muscles', label: names.join(joiner), onRemove: () => setMuscleGroupFilters([]) });
+  }
+  if (equipmentFilter) activeFilters.push({ key: 'eq', label: formatLabel(equipmentFilter), onRemove: () => setEquipmentFilter('') });
+  if (movementFilter) activeFilters.push({ key: 'mv', label: formatLabel(movementFilter), onRemove: () => setMovementFilter('') });
+  if (progressionFilter) {
+    const name = PROGRESSION_DEFINITIONS.find((d) => d.id === progressionFilter)?.name ?? progressionFilter;
+    activeFilters.push({ key: 'prog', label: name, onRemove: () => setProgressionFilter('') });
+  }
+  if (selectedLevels.length > 0) activeFilters.push({ key: 'lvl', label: `Level ${selectedLevels.join(', ')}`, onRemove: () => setSelectedLevels([]) });
+  if (sortOption !== 'name-asc') {
+    const label = SORT_OPTIONS.find((o) => o.value === sortOption)?.label ?? sortOption;
+    activeFilters.push({ key: 'sort', label, onRemove: () => setSortOption('name-asc') });
+  }
 
   return (
     <div className={styles.container}>
-      <header className={styles.header}>
-        <h1 className="page-title">Exercises</h1>
-        <Button size="sm" onClick={() => setIsCreateModalOpen(true)} aria-label="New exercise">
-          + New
-        </Button>
-      </header>
+      <PageHeader
+        title="Train"
+        action={<Button size="sm" onClick={() => setIsCreateModalOpen(true)}>+ New</Button>}
+      />
+      <TrainTabs />
 
-      <div className={styles.filters}>
-        <Input
-          type="search"
-          placeholder="Search exercises…"
-          aria-label="Search exercises"
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          autoFocus
+      <FilterBar
+        search={searchQuery}
+        onSearch={setSearchQuery}
+        placeholder="Search exercises"
+        active={activeFilters}
+        onClearAll={clearFilters}
+        sheetTitle="Filter exercises"
+      >
+        <Segmented
+          label="Show"
+          options={SHOW_OPTIONS}
+          value={showFavoritesOnly ? 'favorites' : 'all'}
+          onChange={(v) => setShowFavoritesOnly(v === 'favorites')}
         />
-
-        <div className={styles.toolbar}>
-          <button
-            type="button"
-            className={`${styles.toolChip} ${isFiltersExpanded || activeFilterCount > 0 ? styles.toolChipOn : ''}`}
-            onClick={() => setIsFiltersExpanded(!isFiltersExpanded)}
-            aria-expanded={isFiltersExpanded}
-          >
-            <FilterIcon />
-            Filters
-            {activeFilterCount > 0 && <span className={styles.toolBadge}>{activeFilterCount}</span>}
-            <span className={styles.toolChevron} aria-hidden="true">{isFiltersExpanded ? '▴' : '▾'}</span>
-          </button>
-          <button
-            type="button"
-            className={`${styles.toolChip} ${showFavoritesOnly ? styles.toolChipFav : ''}`}
-            onClick={() => setShowFavoritesOnly(!showFavoritesOnly)}
-            aria-pressed={showFavoritesOnly}
-          >
-            <span aria-hidden="true">{showFavoritesOnly ? '★' : '☆'}</span>
-            Favorites
-          </button>
-          <span className={styles.count}>
-            <span className="num">{filteredEntries.length}</span>
-          </span>
+        <div className={styles.selectGrid}>
+          <Select
+            label="Sort by"
+            id="exercise-sort"
+            value={sortOption}
+            onChange={(e) => setSortOption(e.target.value as ExerciseSortOption)}
+            options={SORT_OPTIONS}
+          />
+          <Select
+            label="Equipment"
+            id="exercise-equipment"
+            value={equipmentFilter}
+            onChange={(e) => setEquipmentFilter(e.target.value)}
+            options={equipment.map((eq) => ({ value: eq, label: formatLabel(eq) }))}
+            placeholder="All"
+          />
+          <Select
+            label="Movement"
+            id="exercise-movement"
+            value={movementFilter}
+            onChange={(e) => setMovementFilter(e.target.value)}
+            options={movements.map((m) => ({ value: m, label: formatLabel(m) }))}
+            placeholder="All"
+          />
+          <Select
+            label="Progression"
+            id="exercise-progression"
+            value={progressionFilter}
+            onChange={(e) => setProgressionFilter(e.target.value)}
+            options={PROGRESSION_DEFINITIONS.map((p) => ({ value: p.id, label: p.name }))}
+            placeholder="All"
+          />
         </div>
 
-        {isFiltersExpanded && (
-          <div className={`surface ${styles.panel}`}>
-            <div className={styles.selectGrid}>
-              <Select
-                label="Sort"
-                id="exercise-sort"
-                value={sortOption}
-                onChange={(e) => setSortOption(e.target.value as ExerciseSortOption)}
-                options={[
-                  { value: 'name-asc', label: 'Name A–Z' },
-                  { value: 'name-desc', label: 'Name Z–A' },
-                  { value: 'level-asc', label: 'Level ↑' },
-                  { value: 'level-desc', label: 'Level ↓' },
-                ]}
-              />
-              <Select
-                label="Equipment"
-                id="exercise-equipment"
-                value={equipmentFilter}
-                onChange={(e) => setEquipmentFilter(e.target.value)}
-                options={equipment.map((eq) => ({ value: eq, label: formatLabel(eq) }))}
-                placeholder="All"
-              />
-              <Select
-                label="Movement"
-                id="exercise-movement"
-                value={movementFilter}
-                onChange={(e) => setMovementFilter(e.target.value)}
-                options={movements.map((m) => ({ value: m, label: formatLabel(m) }))}
-                placeholder="All"
-              />
-              <Select
-                label="Progression"
-                id="exercise-progression"
-                value={progressionFilter}
-                onChange={(e) => setProgressionFilter(e.target.value)}
-                options={PROGRESSION_DEFINITIONS.map((p) => ({ value: p.id, label: p.name }))}
-                placeholder="All"
-              />
-            </div>
-
-            {/* Muscle Group Multi-Select - Collapsible */}
-            <div className={styles.disclosure}>
-              <button
-                type="button"
-                className={styles.disclosureToggle}
-                onClick={() => setIsMuscleFilterExpanded(!isMuscleFilterExpanded)}
-                aria-expanded={isMuscleFilterExpanded}
-              >
-                <span className={styles.disclosureLabel}>Muscles</span>
-                {muscleGroupFilters.length > 0 && (
-                  <span className="chip chip-accent">{muscleGroupFilters.length} selected</span>
-                )}
-                <span className={styles.toolChevron} aria-hidden="true">{isMuscleFilterExpanded ? '▴' : '▾'}</span>
-              </button>
-
-              {isMuscleFilterExpanded && (
-                <div className={styles.disclosureBody}>
-                  {muscleGroupFilters.length > 1 && (
-                    <div className={styles.filterModeRow}>
-                      <span className={styles.filterModeLabel}>Match</span>
-                      <div className={styles.segmented} role="radiogroup" aria-label="Match muscles">
-                        <button
-                          type="button"
-                          role="radio"
-                          aria-checked={filterMode === 'any'}
-                          className={`${styles.segment} ${filterMode === 'any' ? styles.segmentActive : ''}`}
-                          onClick={() => setFilterMode('any')}
-                        >
-                          Any
-                        </button>
-                        <button
-                          type="button"
-                          role="radio"
-                          aria-checked={filterMode === 'all'}
-                          className={`${styles.segment} ${filterMode === 'all' ? styles.segmentActive : ''}`}
-                          onClick={() => setFilterMode('all')}
-                        >
-                          All
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                  <div className={styles.chipWrap}>
-                    {muscleGroups.map((mg) => (
-                      <button
-                        type="button"
-                        key={mg}
-                        className={`${styles.filterChip} ${muscleGroupFilters.includes(mg) ? styles.filterChipActive : ''}`}
-                        onClick={() => handleMuscleGroupToggle(mg)}
-                        aria-pressed={muscleGroupFilters.includes(mg)}
-                      >
-                        {formatMuscleGroup(mg)}
-                      </button>
-                    ))}
-                  </div>
-                  {muscleGroupFilters.length > 0 && (
-                    <button type="button" className={styles.clearChipsBtn} onClick={() => setMuscleGroupFilters([])}>
-                      Clear muscles
-                    </button>
-                  )}
-                </div>
-              )}
-            </div>
-
-            {/* Level Multi-Select - Collapsible */}
-            <div className={styles.disclosure}>
-              <button
-                type="button"
-                className={styles.disclosureToggle}
-                onClick={() => setIsLevelFilterExpanded(!isLevelFilterExpanded)}
-                aria-expanded={isLevelFilterExpanded}
-              >
-                <span className={styles.disclosureLabel}>Level</span>
-                {selectedLevels.length > 0 && (
-                  <span className={`chip chip-accent ${styles.levelSummary}`}>{selectedLevels.join(', ')}</span>
-                )}
-                <span className={styles.toolChevron} aria-hidden="true">{isLevelFilterExpanded ? '▴' : '▾'}</span>
-              </button>
-
-              {isLevelFilterExpanded && (
-                <div className={styles.disclosureBody}>
-                  <div className={styles.levelChips}>
-                    {ALL_LEVELS.map((level) => (
-                      <button
-                        type="button"
-                        key={level}
-                        className={`${styles.filterChip} ${styles.levelChip} ${selectedLevels.includes(level) ? styles.filterChipActive : ''}`}
-                        onClick={() => handleLevelToggle(level)}
-                        aria-pressed={selectedLevels.includes(level)}
-                      >
-                        {level}
-                      </button>
-                    ))}
-                  </div>
-                  {selectedLevels.length > 0 && (
-                    <button type="button" className={styles.clearChipsBtn} onClick={() => setSelectedLevels([])}>
-                      Clear levels
-                    </button>
-                  )}
-                </div>
-              )}
-            </div>
-
-            {hasFilters && (
-              <Button variant="secondary" size="sm" onClick={clearFilters} className={styles.clearAll}>
-                Clear all filters
-              </Button>
+        <div className={styles.sheetGroup}>
+          <div className={styles.sheetGroupHead}>
+            <span className={styles.disclosureLabel}>Muscles</span>
+            {muscleGroupFilters.length > 1 && (
+              <Segmented label="Match muscles" options={MATCH_OPTIONS} value={filterMode} onChange={setFilterMode} />
             )}
           </div>
-        )}
-      </div>
+          <div className={styles.chipWrap}>
+            {muscleGroups.map((mg) => (
+              <button
+                type="button"
+                key={mg}
+                className={`${styles.filterChip} ${muscleGroupFilters.includes(mg) ? styles.filterChipActive : ''}`}
+                onClick={() => handleMuscleGroupToggle(mg)}
+                aria-pressed={muscleGroupFilters.includes(mg)}
+              >
+                {formatMuscleGroup(mg)}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className={styles.sheetGroup}>
+          <span className={styles.disclosureLabel}>Level</span>
+          <div className={styles.levelChips}>
+            {ALL_LEVELS.map((level) => (
+              <button
+                type="button"
+                key={level}
+                className={`${styles.filterChip} ${styles.levelChip} ${selectedLevels.includes(level) ? styles.filterChipActive : ''}`}
+                onClick={() => handleLevelToggle(level)}
+                aria-pressed={selectedLevels.includes(level)}
+              >
+                {level}
+              </button>
+            ))}
+          </div>
+        </div>
+      </FilterBar>
 
       <div className={styles.list}>
         {filteredEntries.slice(0, visibleCount).map((entry) =>
@@ -423,14 +348,6 @@ export function ExerciseList() {
       </Modal>
 
     </div>
-  );
-}
-
-function FilterIcon() {
-  return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
-      <path d="M4 6h16M7 12h10M10 18h4" />
-    </svg>
   );
 }
 

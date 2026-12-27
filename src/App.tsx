@@ -1,5 +1,5 @@
 import { useEffect, useState, lazy, Suspense } from 'react';
-import { createBrowserRouter, RouterProvider, Outlet, useLocation } from 'react-router-dom';
+import { createBrowserRouter, RouterProvider, Outlet, useLocation, Navigate, useParams } from 'react-router-dom';
 import { Nav, ErrorBoundary, SkeletonList } from './components/common';
 import { UpdatePrompt } from './components/common/UpdatePrompt';
 import { SessionProvider } from './context/SessionContext';
@@ -18,10 +18,8 @@ const loadProgressions = () => import('./pages/Progressions');
 const loadRoutines = () => import('./pages/Routines');
 const loadWorkout = () => import('./pages/Workout');
 const loadHistory = () => import('./pages/History');
-const loadProgress = () => import('./pages/Progress');
 const loadAnalytics = () => import('./pages/Analytics');
 const loadSettings = () => import('./pages/Settings');
-const loadTasks = () => import('./pages/Tasks');
 const loadRunning = () => import('./pages/Running');
 const loadRunTimer = () => import('./pages/RunTimer');
 const loadNotFound = () => import('./pages/NotFound');
@@ -32,14 +30,12 @@ const PAGE_LOADERS: Array<() => Promise<unknown>> = [
   loadExercises,
   loadTemplates,
   loadRoutines,
-  loadProgress,
   loadAnalytics,
   loadSettings,
   loadExerciseDetail,
   loadTemplateDetail,
   loadTemplateEdit,
   loadProgressions,
-  loadTasks,
   loadRunning,
   loadHome,
   loadNotFound,
@@ -53,13 +49,11 @@ const Templates = lazy(() => loadTemplates().then(m => ({ default: m.Templates }
 const TemplateDetailPage = lazy(() => loadTemplateDetail().then(m => ({ default: m.TemplateDetailPage })));
 const TemplateEditPage = lazy(() => loadTemplateEdit().then(m => ({ default: m.TemplateEditPage })));
 const Progressions = lazy(() => loadProgressions().then(m => ({ default: m.Progressions })));
-const Tasks = lazy(() => loadTasks().then(m => ({ default: m.Tasks })));
 const Running = lazy(() => loadRunning().then(m => ({ default: m.Running })));
 const RunTimer = lazy(() => loadRunTimer().then(m => ({ default: m.RunTimer })));
 const Routines = lazy(() => loadRoutines().then(m => ({ default: m.Routines })));
 const Workout = lazy(() => loadWorkout().then(m => ({ default: m.Workout })));
 const History = lazy(() => loadHistory().then(m => ({ default: m.History })));
-const Progress = lazy(() => loadProgress().then(m => ({ default: m.Progress })));
 const Analytics = lazy(() => loadAnalytics().then(m => ({ default: m.Analytics })));
 const Settings = lazy(() => loadSettings().then(m => ({ default: m.Settings })));
 const NotFound = lazy(() => loadNotFound().then(m => ({ default: m.NotFound })));
@@ -136,6 +130,12 @@ function RootLayout() {
   );
 }
 
+/** /progress/:exerciseId moved into the exercise page */
+function ExerciseRedirect() {
+  const { exerciseId } = useParams();
+  return <Navigate to={`/exercises/${exerciseId ?? ''}`} replace />;
+}
+
 const router = createBrowserRouter([
   {
     element: <RootLayout />,
@@ -154,10 +154,11 @@ const router = createBrowserRouter([
       { path: '/history', element: <History /> },
       { path: '/history/:id', element: <History /> },
       { path: '/history/:id/:action', element: <History /> },
-      { path: '/progress', element: <Progress /> },
-      { path: '/progress/:exerciseId', element: <Progress /> },
+      // Old addresses from before the navigation was reorganised
+      { path: '/progress', element: <Navigate to="/analytics" replace /> },
+      { path: '/progress/:exerciseId', element: <ExerciseRedirect /> },
+      { path: '/tasks', element: <Navigate to="/" replace /> },
       { path: '/analytics', element: <Analytics /> },
-      { path: '/tasks', element: <Tasks /> },
       { path: '/running', element: <Running /> },
       { path: '/running/timer', element: <RunTimer /> },
       { path: '/running/:runId', element: <Running /> },

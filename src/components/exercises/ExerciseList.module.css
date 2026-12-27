@@ -338,3 +338,17 @@
   border-radius: var(--radius-full);
   color: var(--color-accent);
 }
+
+/* Groups inside the filter sheet */
+.sheetGroup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.sheetGroupHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
