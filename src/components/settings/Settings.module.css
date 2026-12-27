@@ -6,14 +6,6 @@
   margin: 0 auto;
 }
 
-.header {
-  padding-top: var(--space-xs);
-}
-
-.header h1 {
-  margin: 0;
-}
-
 .section {
   display: flex;
   flex-direction: column;

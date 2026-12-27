@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Button, Input } from '../common';
+import { Button, Input, PageHeader } from '../common';
 import { RUN_PLAN_MAP, segmentsDuration, type SegmentKind, type TimerSegment } from '../../data/runPlans';
 import { useSetting } from '../../hooks/useSettings';
 import { formatRunTime } from '../../utils/run';
@@ -319,8 +319,7 @@ export function IntervalTimer() {
 
   return (
     <div className={styles.page}>
-      <button type="button" className={styles.back} onClick={exit}>‹ Back</button>
-      <h1 className="page-title">Interval timer</h1>
+      <PageHeader back="/running" title="Interval timer" />
       <p className={styles.note}>Optional — for run/walk or interval sessions. Nothing here is saved.</p>
       <CustomSetupForm onStart={setCustom} />
     </div>

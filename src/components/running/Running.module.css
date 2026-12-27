@@ -5,24 +5,6 @@
   min-width: 0;
 }
 
-.header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-sm);
-  padding-top: var(--space-xs);
-}
-
-.header h1 {
-  margin: 0;
-}
-
-.headerActions {
-  display: flex;
-  align-items: center;
-  gap: var(--space-xs);
-}
-
 .empty {
   text-align: center;
   color: var(--color-text-muted);
@@ -200,30 +182,6 @@
   line-height: 1;
   color: var(--color-text-muted);
   opacity: 0.7;
-}
-
-/* ── Run detail ── */
-.backLink {
-  align-self: flex-start;
-  min-height: 40px;
-  padding: 0 4px;
-  font: inherit;
-  font-size: var(--text-sm);
-  font-weight: 600;
-  color: var(--color-accent);
-  background: none;
-  border: none;
-  cursor: pointer;
-}
-
-.detailHeader {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.detailHeader h1 {
-  margin: 0;
 }
 
 .statGrid {

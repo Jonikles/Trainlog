@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, SkeletonList } from '../common';
+import { Button, SkeletonList, PageHeader, MoreMenuItem } from '../common';
 import { useRuns } from '../../hooks/useRuns';
 import { formatDistance } from '../../utils/run';
 import { computeRunRecords } from '../../utils/runStats';
@@ -46,13 +46,13 @@ export function RunList() {
 
   return (
     <div className={styles.container}>
-      <header className={styles.header}>
-        <h1 className="page-title">Running</h1>
-        <div className={styles.headerActions}>
-          <Button variant="ghost" size="sm" onClick={() => navigate('/running/timer')}>Timer</Button>
-          <Button variant="secondary" size="sm" onClick={() => setIsAddOpen(true)}>+ Add run</Button>
-        </div>
-      </header>
+      <PageHeader
+        title="Running"
+        action={<Button size="sm" onClick={() => setIsAddOpen(true)}>+ Add run</Button>}
+        menu={(close) => (
+          <MoreMenuItem onClick={() => { close(); navigate('/running/timer'); }}>Interval timer</MoreMenuItem>
+        )}
+      />
 
       <GarminSync />
       <RunPlanSection />

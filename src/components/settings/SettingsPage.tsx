@@ -1,5 +1,5 @@
 import { useState, useRef } from 'react';
-import { Input, Select, Button, ConfirmDialog } from '../common';
+import { Input, Select, Button, ConfirmDialog, PageHeader } from '../common';
 import {
   useSettings,
   updateSetting,
@@ -192,9 +192,7 @@ export function SettingsPage() {
 
   return (
     <div className={styles.container}>
-      <header className={styles.header}>
-        <h1 className="page-title">Settings</h1>
-      </header>
+      <PageHeader back="/" title="Settings" />
 
       <section className={styles.section} aria-labelledby="settings-training">
         <h2 id="settings-training" className="eyebrow">Training</h2>

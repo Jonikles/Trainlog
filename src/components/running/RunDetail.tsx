@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, ConfirmDialog } from '../common';
+import { Button, ConfirmDialog, PageHeader, MoreMenuItem } from '../common';
 import { formatLongDate, formatTime } from '../common/format';
 import { deleteRun, updateRunNotes, useRun, useRunRecords } from '../../hooks/useRuns';
 import { RUN_KIND_LABELS, formatDistance, formatPace, formatRunTime, paceSecondsPerKm, runPace } from '../../utils/run';
@@ -132,17 +132,18 @@ export function RunDetail({ runId }: { runId: string }) {
 
   return (
     <div className={styles.container}>
-      <button type="button" className={styles.backLink} onClick={() => navigate(-1)}>‹ Back</button>
-
-      <header className={styles.detailHeader}>
-        <span className="eyebrow">
-          {RUN_KIND_LABELS[run.kind]} · {formatLongDate(run.startedAt)} · {formatTime(run.startedAt)}
-        </span>
-        <h1 className="page-title">{run.name}</h1>
+      <PageHeader
+        back="/running"
+        eyebrow={<>{RUN_KIND_LABELS[run.kind]} · {formatLongDate(run.startedAt)} · {formatTime(run.startedAt)}</>}
+        title={run.name}
+        menu={(close) => (
+          <MoreMenuItem danger onClick={() => { close(); setConfirmDelete(true); }}>Delete run</MoreMenuItem>
+        )}
+      >
         {records && records.length > 0 && (
           <span className={`chip chip-pr ${styles.recordChip}`}>🏆 New best: {records.join(', ')}</span>
         )}
-      </header>
+      </PageHeader>
 
       <div className={`surface ${styles.statGrid}`}>
         {stats.map((s) => <Stat key={s.label} {...s} />)}
@@ -169,7 +170,6 @@ export function RunDetail({ runId }: { runId: string }) {
             </a>
           </div>
         )}
-        <Button variant="danger" size="sm" onClick={() => setConfirmDelete(true)}>Delete run</Button>
       </div>
 
       <ConfirmDialog
