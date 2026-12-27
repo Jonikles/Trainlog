@@ -107,8 +107,31 @@ async function getFixedRoutineCalendar(
 }
 
 /**
- * Calculate calendar days for a rolling routine
- * Uses first workout date or routine creation as anchor
+ * Which schedule slot a rolling routine lands on for a day, counted in whole
+ * days from today. A rolling routine has no fixed calendar: the saved
+ * `currentPosition` is the next slot to do, and it moves on by one each day
+ * (a workout, a skip, or a rest day passing). So today is `currentPosition`,
+ * or tomorrow is if today's slot has already been dealt with.
+ *
+ * Returns null where the slot cannot be derived from the position: past days,
+ * and today once it has been dealt with. Those come from the logged sessions.
+ */
+export function rollingSlotForDay(
+  scheduleLength: number,
+  currentPosition: number,
+  daysFromToday: number,
+  actedToday: boolean
+): number | null {
+  if (scheduleLength <= 0 || daysFromToday < 0) return null;
+  if (daysFromToday === 0 && actedToday) return null;
+  const offset = daysFromToday - (actedToday ? 1 : 0);
+  return (((currentPosition + offset) % scheduleLength) + scheduleLength) % scheduleLength;
+}
+
+/**
+ * Calculate calendar days for a rolling routine.
+ * Past days show what was logged; today and later follow the saved position,
+ * the same one Home uses for today's workout.
  */
 async function getRollingRoutineCalendar(
   routine: Routine,
@@ -118,49 +141,48 @@ async function getRollingRoutineCalendar(
   const days = getDaysInMonth(year, month);
   const result: CalendarDay[] = [];
 
-  // Get all completed sessions for this routine (indexed by routineId)
-  const allSessions = await db.sessions
-    .where('routineId')
-    .equals(routine.id)
-    .filter((s) => s.completedAt != null)
-    .toArray();
-
-  // Sort by start date to find anchor
-  allSessions.sort((a, b) => a.startedAt - b.startedAt);
-
-  // Get anchor date (first workout or routine creation)
-  const anchorDate = allSessions.length > 0
-    ? new Date(startOfLocalDay(allSessions[0].startedAt))
-    : new Date(startOfLocalDay(routine.createdAt));
-
-  const templateMap = await getTemplateMap(routine);
-
-  // Get sessions for this month
   const startOfMonth = new Date(year, month, 1).getTime();
   const startOfNextMonth = new Date(year, month + 1, 1).getTime();
-  const monthSessions = allSessions.filter(
-    (s) => s.startedAt >= startOfMonth && s.startedAt < startOfNextMonth
-  );
+  const todayStart = startOfLocalDay(Date.now());
+  const today = new Date(todayStart);
 
-  const scheduleLength = routine.schedule.length;
+  // Finished sessions of this routine in this month, plus today's (which may be in another month)
+  const sessions = await db.sessions
+    .where('routineId')
+    .equals(routine.id)
+    .filter(
+      (s) =>
+        s.completedAt != null &&
+        ((s.startedAt >= startOfMonth && s.startedAt < startOfNextMonth) || s.startedAt >= todayStart)
+    )
+    .toArray();
+  sessions.sort((a, b) => a.startedAt - b.startedAt);
+
+  const templateIds = new Set<string>();
+  for (const d of routine.schedule) if (d.templateId) templateIds.add(d.templateId);
+  for (const s of sessions) if (s.templateId) templateIds.add(s.templateId);
+  const templates = await db.templates.bulkGet([...templateIds]);
+  const templateMap = new Map(templates.filter(Boolean).map((t) => [t!.id, t!]));
+
+  const actedToday = findSessionOnDay(sessions, today) !== undefined;
 
   for (const date of days) {
-    // Calculate which position in the rolling schedule this date would be
-    const daysSinceAnchor = calendarDaysBetween(anchorDate, date);
+    const session = findSessionOnDay(sessions, date);
+    const slot = rollingSlotForDay(
+      routine.schedule.length,
+      routine.currentPosition ?? 0,
+      calendarDaysBetween(today, date),
+      actedToday
+    );
 
-    // For rolling routines, we cycle through the schedule
-    let position = scheduleLength > 0 ? daysSinceAnchor % scheduleLength : 0;
-    if (position < 0) position += scheduleLength; // Handle dates before anchor
-
-    const scheduleDay = routine.schedule[position];
-    const templateId = scheduleDay?.templateId ?? null;
-    const template = templateId ? templateMap.get(templateId) : null;
-    const session = findSessionOnDay(monthSessions, date);
+    // A logged day shows what was actually done; otherwise the slot the position gives.
+    // A past day with nothing logged had nothing due: missed workouts are logged as skipped.
+    const templateId = session ? session.templateId ?? null : slot !== null ? routine.schedule[slot]?.templateId ?? null : null;
 
     result.push({
       date,
       templateId,
-      templateName: template?.name ?? null,
+      templateName: templateId ? templateMap.get(templateId)?.name ?? null : null,
       sessionId: session?.id ?? null,
       status: getDayStatus(templateId, session),
     });
