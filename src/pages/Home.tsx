@@ -3,7 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Button, ConfirmDialog, PageHeader } from '../components/common';
 import { Icon } from '../components/common/Nav';
-import { GeneralReminders } from '../components/tasks';
+import { RemindersButton } from '../components/tasks';
 import { todaysScheduleDay, useRoutine, useTodaysTemplate } from '../hooks/useRoutines';
 import { useRunsOnDay } from '../hooks/useRuns';
 import {
@@ -695,9 +695,12 @@ export function Home() {
           'Trainlog'
         )}
         action={
-          <Link to="/settings" className="icon-btn" aria-label="Settings" title="Settings">
-            <Icon name="settings" size={22} />
-          </Link>
+          <>
+            <RemindersButton />
+            <Link to="/settings" className="icon-btn" aria-label="Settings" title="Settings">
+              <Icon name="settings" size={22} />
+            </Link>
+          </>
         }
       >
         <p className={styles.date}>
@@ -712,8 +715,6 @@ export function Home() {
           or start a blank workout
         </button>
       )}
-
-      <GeneralReminders className={styles.section} />
 
       <HomePlanCard className={styles.section} />
 

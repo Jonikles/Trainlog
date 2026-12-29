@@ -5,6 +5,8 @@ import { useExercise } from '../../hooks/useExercises';
 import { db } from '../../db';
 import type { Task } from '../../types';
 import { QuickAddTask } from './QuickAddTask';
+import { Button, Modal } from '../common';
+import { Icon } from '../common/Nav';
 import styles from './TaskReminders.module.css';
 
 function ReminderItem({ task, showExercise }: { task: Task; showExercise: boolean }) {
@@ -23,13 +25,12 @@ function ReminderItem({ task, showExercise }: { task: Task; showExercise: boolea
   );
 }
 
-function ReminderBox({ tasks, showExercise, children, action, className = '' }: { tasks: Task[]; showExercise: boolean; children?: React.ReactNode; action?: React.ReactNode; className?: string }) {
+function ReminderBox({ tasks, showExercise, children }: { tasks: Task[]; showExercise: boolean; children?: React.ReactNode }) {
   return (
-    <div className={`${styles.container} ${className}`}>
+    <div className={styles.container}>
       <div className={styles.header}>
         <span className={styles.icon} aria-hidden="true">🔔</span>
         <span className={styles.title}>Reminders</span>
-        {action}
       </div>
       {tasks.length > 0 && (
         <div className={styles.list}>
@@ -50,26 +51,40 @@ export function TaskReminders({ exerciseIds }: { exerciseIds: string[] }) {
   return <ReminderBox tasks={tasks} showExercise />;
 }
 
-/** On the Today screen: reminders not tied to an exercise, and a way to add any reminder */
-export function GeneralReminders({ className }: { className?: string }) {
+/**
+ * The bell next to Settings on Today: opens a window with every open
+ * reminder, general ones first, and a way to add one. The badge counts them.
+ */
+export function RemindersButton() {
+  const [isOpen, setIsOpen] = useState(false);
   const [isAdding, setIsAdding] = useState(false);
-  const tasks = useLiveQuery(
-    () => db.tasks.filter((t) => !t.isCompleted && !t.dueExerciseId).toArray(),
-    [],
-  );
-  if (!tasks) return null;
+  const tasks = useLiveQuery(async () => {
+    const open = await db.tasks.filter((t) => !t.isCompleted).toArray();
+    // General reminders first, then the ones waiting on an exercise; newest first within each
+    return open.sort((a, b) => Number(!!a.dueExerciseId) - Number(!!b.dueExerciseId) || b.createdAt - a.createdAt);
+  }, []) ?? [];
+
+  const label = tasks.length > 0 ? `Reminders, ${tasks.length} open` : 'Reminders';
   return (
     <>
-      <ReminderBox
-        tasks={tasks}
-        showExercise={false}
-        className={className}
-        action={
-          <button type="button" className={styles.addBtn} onClick={() => setIsAdding(true)}>
-            + Add
-          </button>
-        }
-      />
+      <button type="button" className={`icon-btn ${styles.bellBtn}`} aria-label={label} title="Reminders" onClick={() => setIsOpen(true)}>
+        <Icon name="bell" size={22} />
+        {tasks.length > 0 && <span className={styles.badge} aria-hidden="true">{tasks.length > 9 ? '9+' : tasks.length}</span>}
+      </button>
+      <Modal isOpen={isOpen} onClose={() => setIsOpen(false)} title="Reminders">
+        {tasks.length === 0 ? (
+          <p className={styles.empty}>No reminders. Add one for today, or for the next time you do an exercise.</p>
+        ) : (
+          <div className={styles.list}>
+            {tasks.map((task) => (
+              <ReminderItem key={task.id} task={task} showExercise />
+            ))}
+          </div>
+        )}
+        <Button variant="secondary" className={styles.addReminder} onClick={() => setIsAdding(true)}>
+          + Add reminder
+        </Button>
+      </Modal>
       <QuickAddTask isOpen={isAdding} onClose={() => setIsAdding(false)} />
     </>
   );
