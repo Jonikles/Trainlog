@@ -29,18 +29,6 @@ export interface ExerciseFilters {
 }
 
 /**
- * Input for creating a new exercise
- */
-export interface CreateExerciseInput {
-  name: string;
-  parentId?: string;
-  muscleGroups?: MuscleGroup[];
-  movementPattern?: string;
-  equipment?: string;
-  defaultFields?: ExerciseField[];
-}
-
-/**
  * Input for updating an exercise
  */
 export interface UpdateExerciseInput {
@@ -185,36 +173,6 @@ export function useUniqueEquipment() {
     });
     return Array.from(equipment).sort();
   }, []);
-}
-
-/**
- * Create a new exercise
- */
-export async function createExercise(input: CreateExerciseInput): Promise<string> {
-  // Check for duplicate name (case-insensitive)
-  const existing = await db.exercises
-    .filter((e) => e.name.toLowerCase() === input.name.trim().toLowerCase())
-    .first();
-  if (existing) {
-    throw new Error('An exercise with this name already exists');
-  }
-
-  const now = Date.now();
-  const exercise: Exercise = {
-    id: crypto.randomUUID(),
-    name: input.name,
-    parentId: input.parentId,
-    muscleGroups: input.muscleGroups,
-    movementPattern: input.movementPattern,
-    equipment: input.equipment,
-    defaultFields: input.defaultFields ?? ['weight', 'reps'],
-    isPreset: false,
-    createdAt: now,
-    updatedAt: now,
-  };
-
-  await db.exercises.add(exercise);
-  return exercise.id;
 }
 
 /**

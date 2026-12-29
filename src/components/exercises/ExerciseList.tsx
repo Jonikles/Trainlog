@@ -1,12 +1,10 @@
 import { memo, useState, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Select, Button, Modal, PageHeader, FilterBar, Segmented, type ActiveFilter } from '../common';
+import { Select, PageHeader, FilterBar, Segmented, type ActiveFilter } from '../common';
 import { TrainTabs } from '../train/TrainTabs';
 import { formatMuscleGroup, formatLabel } from '../common/format';
 import { ExerciseCard, type ProgressionLevelMap } from './ExerciseCard';
-import { ExerciseForm, type ExerciseFormData } from './ExerciseForm';
 import {
-  createExercise,
   toggleFavorite,
   type ExerciseSortOption,
   type FilterMode,
@@ -65,7 +63,6 @@ export function ExerciseList() {
   const [selectedLevels, setSelectedLevels] = usePersistedState<number[]>('exercises.levels', []);
 
   const [showFavoritesOnly, setShowFavoritesOnly] = usePersistedState('exercises.favoritesOnly', false);
-  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
 
   // One live query for the whole library; everything else is derived in memory
   const { exercises, index } = useFamilyIndex();
@@ -163,12 +160,6 @@ export function ExerciseList() {
     [navigate],
   );
 
-  const handleCreate = async (data: ExerciseFormData) => {
-    const id = await createExercise(data);
-    setIsCreateModalOpen(false);
-    navigate(`/exercises/${id}`);
-  };
-
   const handleMuscleGroupToggle = (mg: MuscleGroup) => {
     setMuscleGroupFilters((prev) =>
       prev.includes(mg)
@@ -220,7 +211,6 @@ export function ExerciseList() {
     <div className={styles.container}>
       <PageHeader
         title="Train"
-        action={<Button size="sm" onClick={() => setIsCreateModalOpen(true)}>+ New</Button>}
       />
       <TrainTabs />
 
@@ -334,18 +324,6 @@ export function ExerciseList() {
           </p>
         )}
       </div>
-
-      {/* Create Modal */}
-      <Modal
-        isOpen={isCreateModalOpen}
-        onClose={() => setIsCreateModalOpen(false)}
-        title="New Exercise"
-      >
-        <ExerciseForm
-          onSubmit={handleCreate}
-          onCancel={() => setIsCreateModalOpen(false)}
-        />
-      </Modal>
 
     </div>
   );
