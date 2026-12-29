@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db';
 import type { Run, RunKind } from '../types';
 import { computeRunRecords } from '../utils/runStats';
+import { startOfLocalDay, startOfNextLocalDay } from '../utils/session';
 
 /** runId → best-time distances that run set (e.g. ["5 km"]) */
 export function useRunRecords(): Map<string, string[]> | undefined {
@@ -11,6 +12,19 @@ export function useRunRecords(): Map<string, string[]> | undefined {
 /** All runs, newest first (`undefined` while loading) */
 export function useRuns(): Run[] | undefined {
   return useLiveQuery(() => db.runs.orderBy('startedAt').reverse().toArray(), []);
+}
+
+/** Runs started on the day containing `day`, newest first */
+export function useRunsOnDay(day: number): Run[] | undefined {
+  return useLiveQuery(
+    () =>
+      db.runs
+        .where('startedAt')
+        .between(startOfLocalDay(day), startOfNextLocalDay(day), true, false)
+        .reverse()
+        .toArray(),
+    [day],
+  );
 }
 
 /** A single run; null when it doesn't exist (vs undefined while loading) */

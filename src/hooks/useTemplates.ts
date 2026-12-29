@@ -132,7 +132,7 @@ async function removeTemplateFromRoutines(templateId: string): Promise<void> {
     );
 
     // Check if the routine would become all rest days
-    const hasAnyTemplate = updatedSchedule.some((day) => day.templateId);
+    const hasAnyTemplate = updatedSchedule.some((day) => day.templateId || day.run);
     if (!hasAnyTemplate) {
       // Delete the routine entirely — it has no workout days left
       await db.routines.delete(routine.id);

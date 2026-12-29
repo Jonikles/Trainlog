@@ -4,7 +4,8 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Button, ConfirmDialog, PageHeader } from '../components/common';
 import { Icon } from '../components/common/Nav';
 import { GeneralReminders } from '../components/tasks';
-import { useRoutine, useTodaysTemplate } from '../hooks/useRoutines';
+import { todaysScheduleDay, useRoutine, useTodaysTemplate } from '../hooks/useRoutines';
+import { useRunsOnDay } from '../hooks/useRuns';
 import {
   startSessionFromTemplate,
   skipWorkout,
@@ -443,6 +444,8 @@ export function Home() {
   const todaysSessionTemplateName = useTemplateName(todaysSession?.templateId);
 
   const isRestDay = todaysWorkout === undefined || !todaysWorkout.template;
+  const todaysSlot = activeRoutine ? todaysScheduleDay(activeRoutine, today) : undefined;
+  const runsToday = useRunsOnDay(today);
   const next = useMemo(
     () =>
       findNextScheduled(activeRoutine, today, {
@@ -575,6 +578,50 @@ export function Home() {
             Start Blank Workout
           </Button>
         </div>
+      </div>
+    );
+  } else if (todaysSlot?.run) {
+    // Rolling routines move past a run day on their own the next day, like a rest day
+    const run = runsToday?.[0];
+    hero = (
+      <div className={`surface-hero ${styles.hero}`}>
+        <div className={styles.heroTop}>
+          {run ? (
+            <span className="chip chip-accent"><CheckIcon size={12} /> Done today</span>
+          ) : (
+            <span className="chip chip-accent">Today</span>
+          )}
+        </div>
+        <h2 className={styles.heroTitle}>{todaysSlot.label ?? 'Run day'}</h2>
+        {run ? (
+          <p className={styles.heroText}>
+            <span className="num">{formatDistance(run.distance)}</span> logged · nice work.
+          </p>
+        ) : (
+          <p className={styles.heroText}>Your routine has a run today. Log it on the Run tab, or sync it from Garmin.</p>
+        )}
+        {nextLine}
+        {run ? (
+          <div className={styles.heroActions}>
+            <Button variant="secondary" onClick={() => navigate(`/running/${run.id}`)}>
+              View Run
+            </Button>
+            <Button variant="secondary" onClick={handleStartBlank} disabled={busy}>
+              Start a Workout
+            </Button>
+          </div>
+        ) : (
+          <>
+            <Button size="lg" className={styles.heroCta} onClick={() => navigate('/running')}>
+              Go to Run
+            </Button>
+            <div className={styles.heroActions}>
+              <Button variant="secondary" onClick={handleStartBlank} disabled={busy}>
+                Start a Workout Instead
+              </Button>
+            </div>
+          </>
+        )}
       </div>
     );
   } else if (isRestDay || !todaysWorkout) {

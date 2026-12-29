@@ -80,6 +80,16 @@ export function useRoutine(id: string | undefined) {
  * keyed by real weekday); it's kept as a parameter for API compatibility.
  * Recomputes when the date changes (via useToday).
  */
+/** Today's slot: fixed routines by weekday, rolling routines by their current position */
+export function todaysScheduleDay(routine: Routine, today: number): RoutineDay | undefined {
+  if (routine.type === 'fixed') {
+    const dayOfWeek = new Date(today).getDay(); // 0 = Sunday
+    return routine.schedule.find((s) => s.dayIndex === dayOfWeek);
+  }
+  const len = routine.schedule.length;
+  return len > 0 ? routine.schedule[(routine.currentPosition ?? 0) % len] : undefined;
+}
+
 export function useTodaysTemplate(weekStartDay: number = 0) {
   const today = useToday();
   return useLiveQuery(async () => {
@@ -90,15 +100,7 @@ export function useTodaysTemplate(weekStartDay: number = 0) {
     const routine = await db.routines.get(activeRoutineId);
     if (!routine) return undefined;
 
-    let scheduleDay: RoutineDay | undefined;
-    if (routine.type === 'fixed') {
-      const dayOfWeek = new Date(today).getDay(); // 0 = Sunday
-      scheduleDay = routine.schedule.find((s) => s.dayIndex === dayOfWeek);
-    } else {
-      const len = routine.schedule.length;
-      scheduleDay = len > 0 ? routine.schedule[(routine.currentPosition ?? 0) % len] : undefined;
-    }
-
+    const scheduleDay = todaysScheduleDay(routine, today);
     if (!scheduleDay?.templateId) return undefined;
     const template = await db.templates.get(scheduleDay.templateId);
     if (!template) return undefined;

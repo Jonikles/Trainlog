@@ -22,6 +22,8 @@ interface RoutineDetailProps {
 }
 
 const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+/** Select value for a run day; template ids are UUIDs so this can't collide */
+const RUN_VALUE = 'run';
 
 /** Reorder dayIndices so the week starts on the given day */
 function getWeekOrder(weekStartDay: number): number[] {
@@ -46,7 +48,7 @@ function ScheduleDayRow({
   const currentTemplate = templates.find((t) => t.id === day.templateId);
 
   return (
-    <div className={`${styles.scheduleRow} ${day.templateId ? styles.workoutRow : styles.restRow}`}>
+    <div className={`${styles.scheduleRow} ${day.templateId || day.run ? styles.workoutRow : styles.restRow}`}>
       <div className={styles.dayHead}>
         <div className={styles.dayLabel}>
           {isFixed ? DAY_NAMES[day.dayIndex] : `Day ${day.dayIndex + 1}`}
@@ -57,16 +59,23 @@ function ScheduleDayRow({
             {currentTemplate.exercises.length} ex ·{' '}
             {currentTemplate.exercises.reduce((sum, e) => sum + e.sets.length, 0)} sets
           </span>
+        ) : day.run ? (
+          <span className={styles.templatePreview}>Run</span>
         ) : (
           <span className={styles.restTag}>Rest</span>
         )}
       </div>
       <div className={styles.dayControls}>
         <Select
-          value={day.templateId ?? ''}
-          onChange={(e) => onUpdate({ templateId: e.target.value || undefined })}
+          value={day.run ? RUN_VALUE : day.templateId ?? ''}
+          onChange={(e) => {
+            const value = e.target.value;
+            if (value === RUN_VALUE) onUpdate({ templateId: undefined, run: true });
+            else onUpdate({ templateId: value || undefined, run: undefined });
+          }}
           options={[
             { value: '', label: 'Rest Day' },
+            { value: RUN_VALUE, label: 'Run' },
             ...templates.map((t) => ({ value: t.id, label: t.name })),
           ]}
         />
@@ -216,7 +225,7 @@ export function RoutineDetail({ routineId }: RoutineDetailProps) {
   };
 
   const isDraft = sessionStorage.getItem('draftRoutineId') === routineId;
-  const hasAnyTemplate = localSchedule.some((d) => d.templateId);
+  const hasAnyTemplate = localSchedule.some((d) => d.templateId || d.run);
 
   const handleSaveSchedule = async () => {
     await updateRoutine(routineId, { schedule: localSchedule });
@@ -248,6 +257,8 @@ export function RoutineDetail({ routineId }: RoutineDetailProps) {
     ? getWeekOrder(weekStartDay).map((di) => localSchedule.find((d) => d.dayIndex === di)).filter((d): d is RoutineDay => d !== undefined)
     : [...localSchedule].sort((a, b) => a.dayIndex - b.dayIndex);
   const activeDays = localSchedule.filter((d) => d.templateId);
+  const runDays = localSchedule.filter((d) => d.run).length;
+  const restDays = localSchedule.length - activeDays.length - runDays;
 
   return (
     <div className={styles.container}>
@@ -292,10 +303,16 @@ export function RoutineDetail({ routineId }: RoutineDetailProps) {
           <div className={styles.meta}>
             {isActive && <span className="chip chip-accent">Active</span>}
             <span className={`num ${styles.metaValue}`}>{activeDays.length}</span> workouts
-            {localSchedule.length - activeDays.length > 0 && (
+            {runDays > 0 && (
               <>
                 {' · '}
-                <span className={`num ${styles.metaValue}`}>{localSchedule.length - activeDays.length}</span> rest
+                <span className={`num ${styles.metaValue}`}>{runDays}</span> {runDays === 1 ? 'run' : 'runs'}
+              </>
+            )}
+            {restDays > 0 && (
+              <>
+                {' · '}
+                <span className={`num ${styles.metaValue}`}>{restDays}</span> rest
               </>
             )}
           </div>

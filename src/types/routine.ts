@@ -8,7 +8,8 @@ export type RoutineType = 'fixed' | 'rolling';
  */
 export interface RoutineDay {
   dayIndex: number; // 0-6 for fixed (Sun-Sat), 0-N for rolling
-  templateId?: string; // Reference to template (undefined = rest day)
+  templateId?: string; // Reference to template (undefined = rest day, unless run is set)
+  run?: boolean; // A run day: no template, the run is logged on the Run tab
   label?: string; // Optional label (e.g., "Push", "Pull", "Rest")
 }
 

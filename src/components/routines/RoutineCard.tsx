@@ -48,11 +48,11 @@ export function RoutineCard({ routine, onClick, templateNames, isActive }: Routi
             {routine.schedule.map((day) => (
               <span
                 key={day.dayIndex}
-                className={`${styles.dayDot} ${day.templateId ? styles.active : styles.rest}`}
+                className={`${styles.dayDot} ${day.templateId || day.run ? styles.active : styles.rest}`}
                 title={
                   day.templateId
                     ? templateNames?.get(day.templateId) ?? day.label
-                    : 'Rest'
+                    : day.run ? 'Run' : 'Rest'
                 }
               >
                 {DAY_NAMES_SHORT[day.dayIndex]?.charAt(0)}
