@@ -11,6 +11,7 @@ import { disconnectGarmin } from '../../utils/garmin';
 import { exportWorkouts, importWorkouts } from '../../utils/workoutTransfer';
 import { GarminConnectModal } from '../running/GarminConnectModal';
 import { CloudBackupRows } from './CloudBackupRows';
+import { useStoragePersisted } from '../../utils/persistentStorage';
 import styles from './Settings.module.css';
 
 /**
@@ -102,6 +103,7 @@ export function SettingsPage() {
   >(null);
   const [importMessage, setImportMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [garminConnectOpen, setGarminConnectOpen] = useState(false);
+  const storagePersisted = useStoragePersisted();
 
   const handleExport = async () => {
     const data = await exportWorkouts();
@@ -257,6 +259,18 @@ export function SettingsPage() {
         <h2 id="settings-data" className="eyebrow">Backup</h2>
         <div className={`surface ${styles.group}`}>
           <CloudBackupRows />
+          {storagePersisted !== undefined && (
+            <div className={styles.settingRow}>
+              <div className={styles.settingInfo}>
+                <span className={styles.settingLabel}>Data on this phone</span>
+                <span className={styles.settingDesc}>
+                  {storagePersisted
+                    ? 'Protected: the browser won\'t clear it to free up space'
+                    : 'Not protected yet. Add the app to your home screen so the browser keeps it.'}
+                </span>
+              </div>
+            </div>
+          )}
           <div className={styles.settingRow}>
             <div className={styles.settingInfo}>
               <span className={styles.settingLabel}>Export workouts</span>

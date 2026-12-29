@@ -1,6 +1,10 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App.tsx'
+import { requestPersistentStorage } from './utils/persistentStorage'
+
+// Ask the browser not to clear the workout data when space runs low
+void requestPersistentStorage()
 
 // A code chunk failed to load — usually an old cached page asking for files a
 // newer deploy removed. Reload once to pick up the current version.
