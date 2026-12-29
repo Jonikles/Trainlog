@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && vitest run && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
     "lint:review": "eslint -c eslint.review.config.js .",

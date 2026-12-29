@@ -6,7 +6,7 @@ All data lives in the browser's IndexedDB on the phone; the server side is two V
 ## Facts that are easy to get wrong
 
 - The IndexedDB name is `GymTrackerDB` and must never change: renaming it starts an empty database.
-- App updates must never remove or rewrite the user's routines, templates, custom exercises or workouts. Startup code may only add. src/db/keepsUserData.test.ts checks this; never weaken or delete it, and add any new user table to it.
+- App updates must never remove or rewrite the user's routines, templates, custom exercises or workouts. Startup code may only add. src/db/keepsUserData.test.ts checks this; never weaken or delete it, and add any new user table to it. `npm run build` runs the tests, so Vercel won't deploy a version that fails them.
 - Schema changes go in `src/db/index.ts` as a new `this.version(n)` block. Never edit an old one.
 - `initializeDatabase()` in `src/db/migrations.ts` runs on every app start, so everything in it must
   be safe to run again and cheap.
