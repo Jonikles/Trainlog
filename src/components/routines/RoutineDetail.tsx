@@ -60,7 +60,7 @@ function ScheduleDayRow({
             {currentTemplate.exercises.reduce((sum, e) => sum + e.sets.length, 0)} sets
           </span>
         ) : day.run ? (
-          <span className={styles.templatePreview}>Run</span>
+          <span className={styles.templatePreview}>Running</span>
         ) : (
           <span className={styles.restTag}>Rest</span>
         )}
@@ -75,7 +75,7 @@ function ScheduleDayRow({
           }}
           options={[
             { value: '', label: 'Rest Day' },
-            { value: RUN_VALUE, label: 'Run' },
+            { value: RUN_VALUE, label: 'Running' },
             ...templates.map((t) => ({ value: t.id, label: t.name })),
           ]}
         />

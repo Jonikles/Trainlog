@@ -52,7 +52,7 @@ export function RoutineCard({ routine, onClick, templateNames, isActive }: Routi
                 title={
                   day.templateId
                     ? templateNames?.get(day.templateId) ?? day.label
-                    : day.run ? 'Run' : 'Rest'
+                    : day.run ? 'Running' : 'Rest'
                 }
               >
                 {DAY_NAMES_SHORT[day.dayIndex]?.charAt(0)}
