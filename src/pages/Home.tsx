@@ -660,13 +660,13 @@ export function Home() {
 
       {hero}
 
-      <GeneralReminders className={styles.section} />
-
       {showBlankLink && (
         <button type="button" className={styles.blankLink} onClick={handleStartBlank} disabled={busy}>
           or start a blank workout
         </button>
       )}
+
+      <GeneralReminders className={styles.section} />
 
       <HomePlanCard className={styles.section} />
 
