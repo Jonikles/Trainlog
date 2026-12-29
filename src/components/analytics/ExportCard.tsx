@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, useCallback, forwardRef, useImperativeHandle } from 'react';
-import Model from 'react-body-highlighter';
 import { useOverallStats, useMuscleDistribution } from '../../hooks/useStats';
 import { formatMuscleGroup, formatCompactNumber } from '../common/format';
-import { TIER_COLORS, MUSCLE_COLORS, buildMuscleHeatmap } from './muscleMap';
+import { TIER_COLORS, muscleTiers } from './muscleMap';
+import { BodyMap } from './BodyMap';
+import type { MuscleGroup } from '../../types/exercise';
 import type { TimePeriod } from './AnalyticsDashboard';
 import styles from './ExportCard.module.css';
 
@@ -142,7 +143,11 @@ function ExportCardContent({ days, period, onReady }: ExportCardContentProps) {
 
   if (!stats) return null;
 
-  const { tieredData } = buildMuscleHeatmap(distribution ?? []);
+  const tiers = muscleTiers(distribution ?? []);
+  const colorFor = (m: MuscleGroup) => {
+    const tier = tiers.get(m);
+    return tier ? TIER_COLORS[tier - 1] : undefined;
+  };
 
   // Top 3 muscle groups
   const topMuscles = distribution
@@ -203,25 +208,13 @@ function ExportCardContent({ days, period, onReady }: ExportCardContentProps) {
       </div>
 
       {/* Body heatmap */}
-      {tieredData.length > 0 && (
+      {tiers.size > 0 && (
         <div className={styles.heatmap}>
           <div className={styles.heatmapView}>
-            <Model
-              data={tieredData}
-              type="anterior"
-              bodyColor={MUSCLE_COLORS.body}
-              highlightedColors={TIER_COLORS}
-              svgStyle={{ width: '100%', height: 'auto' }}
-            />
+            <BodyMap view="front" colorFor={colorFor} />
           </div>
           <div className={styles.heatmapView}>
-            <Model
-              data={tieredData}
-              type="posterior"
-              bodyColor={MUSCLE_COLORS.body}
-              highlightedColors={TIER_COLORS}
-              svgStyle={{ width: '100%', height: 'auto' }}
-            />
+            <BodyMap view="back" colorFor={colorFor} />
           </div>
         </div>
       )}

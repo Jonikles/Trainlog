@@ -1,60 +1,10 @@
-import type { Muscle, IExerciseData } from 'react-body-highlighter';
 import type { MuscleGroup } from '../../types/exercise';
 
-/**
- * Map app MuscleGroup keys → react-body-highlighter Muscle names.
- * null = no direct equivalent in the library (omit).
- */
-export const MUSCLE_MAP: Record<MuscleGroup, Muscle | null> = {
-  // Lower Body
-  'calves': 'calves',
-  'quads': 'quadriceps',
-  'hamstrings': 'hamstring',
-  'glutes': 'gluteal',
-  'adductors': 'adductor',
-  'abductors': 'abductors',
-  // Core
-  'lower-abs': 'abs',
-  'upper-abs': 'abs',
-  'obliques': 'obliques',
-  // Chest
-  'lower-chest': 'chest',
-  'mid-chest': 'chest',
-  'upper-chest': 'chest',
-  // Arms
-  'forearms': 'forearm',
-  'triceps': 'triceps',
-  'biceps': 'biceps',
-  'brachioradialis': 'forearm',
-  // Shoulders
-  'front-delts': 'front-deltoids',
-  'side-delts': 'front-deltoids',
-  'rear-delts': 'back-deltoids',
-  // Back
-  'traps': 'trapezius',
-  'rhomboids': 'upper-back',
-  'lats-upper': 'upper-back',
-  'lats-lower': 'lower-back',
-  'erector-spinae': 'lower-back',
-  // Neck
-  'neck': 'neck',
-};
-
-/** Reverse map: library Muscle → all app MuscleGroup keys that map to it. */
-export const REVERSE_MUSCLE_MAP: Record<string, MuscleGroup[]> = {};
-for (const [mg, muscle] of Object.entries(MUSCLE_MAP) as [MuscleGroup, Muscle | null][]) {
-  if (!muscle) continue;
-  if (!REVERSE_MUSCLE_MAP[muscle]) REVERSE_MUSCLE_MAP[muscle] = [];
-  REVERSE_MUSCLE_MAP[muscle].push(mg);
-}
-
-/**
- * Body diagram colors (dark UI only). Mirrors --muscle-body / --muscle-highlight
- * in styles/global.css — react-body-highlighter needs literal color strings.
- */
+/** Body map colours (dark UI only): untrained muscle, highlighted muscle, non-muscle body part */
 export const MUSCLE_COLORS = {
   body: '#3a3a3a',
   highlight: '#ef4444',
+  part: '#2f2f2f',
 } as const;
 
 /** Heatmap tier colors, index 0 = tier 1 (minimal) … index 4 = tier 5 (highest) */
@@ -67,15 +17,15 @@ export const TIER_COLORS = [
 ];
 
 export const TIER_LABELS = [
-  { color: TIER_COLORS[4], label: 'Highest' },
+  { color: TIER_COLORS[4], label: 'Most' },
   { color: TIER_COLORS[3], label: 'High' },
   { color: TIER_COLORS[2], label: 'Moderate' },
   { color: TIER_COLORS[1], label: 'Low' },
   { color: TIER_COLORS[0], label: 'Minimal' },
 ];
 
-/** Tier 1-5 for a volume ratio (vol / maxVol) */
-export function volumeTier(ratio: number): number {
+/** Tier 1-5 for a share of the most-trained muscle (value / max) */
+export function tierFor(ratio: number): number {
   if (ratio > 0.85) return 5;
   if (ratio > 0.65) return 4;
   if (ratio > 0.40) return 3;
@@ -83,21 +33,28 @@ export function volumeTier(ratio: number): number {
   return 1;
 }
 
-/** Aggregate per-MuscleGroup volume into per-library-muscle volumes + tiered heatmap data */
-export function buildMuscleHeatmap(
-  distribution: ReadonlyArray<{ muscleGroup: string; volume: number }>
-): { muscleVolumes: Map<Muscle, number>; maxVol: number; tieredData: IExerciseData[] } {
-  const muscleVolumes = new Map<Muscle, number>();
+/**
+ * Tier per trained muscle, from sets. Sets rather than volume so bodyweight and
+ * timed work (holds, which have no volume) count the same as loaded work.
+ */
+export function muscleTiers(
+  distribution: ReadonlyArray<{ muscleGroup: string; sets: number }>
+): Map<MuscleGroup, number> {
+  const max = Math.max(...distribution.map((d) => d.sets), 1);
+  const tiers = new Map<MuscleGroup, number>();
   for (const d of distribution) {
-    const mapped = MUSCLE_MAP[d.muscleGroup as MuscleGroup];
-    if (!mapped) continue;
-    muscleVolumes.set(mapped, (muscleVolumes.get(mapped) ?? 0) + d.volume);
+    if (d.sets > 0) tiers.set(d.muscleGroup as MuscleGroup, tierFor(d.sets / max));
   }
-  const maxVol = Math.max(...muscleVolumes.values(), 1);
-  const tieredData: IExerciseData[] = [];
-  for (const [muscle, vol] of muscleVolumes) {
-    const tier = volumeTier(vol / maxVol);
-    tieredData.push({ name: `tier-${tier}`, muscles: [muscle], frequency: tier });
-  }
-  return { muscleVolumes, maxVol, tieredData };
+  return tiers;
 }
+
+/** Every muscle group, by body region, for the full list under the map */
+export const MUSCLE_REGIONS: { label: string; muscles: MuscleGroup[] }[] = [
+  { label: 'Chest', muscles: ['upper-chest', 'mid-chest', 'lower-chest'] },
+  { label: 'Shoulders', muscles: ['front-delts', 'side-delts', 'rear-delts'] },
+  { label: 'Back', muscles: ['traps', 'rhomboids', 'lats-upper', 'lats-lower', 'erector-spinae'] },
+  { label: 'Arms', muscles: ['biceps', 'triceps', 'forearms', 'brachioradialis'] },
+  { label: 'Core', muscles: ['upper-abs', 'lower-abs', 'obliques'] },
+  { label: 'Legs', muscles: ['quads', 'hamstrings', 'glutes', 'adductors', 'abductors', 'calves'] },
+  { label: 'Neck', muscles: ['neck'] },
+];

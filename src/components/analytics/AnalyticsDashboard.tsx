@@ -2,7 +2,6 @@ import { useState, useRef } from 'react';
 import { StatsCards } from './StatsCards';
 import { VolumeChart } from './VolumeChart';
 import { FrequencyChart } from './FrequencyChart';
-import { MuscleChart } from './MuscleChart';
 import { MuscleHeatmap } from './MuscleHeatmap';
 import { ExportCard, type ExportCardHandle } from './ExportCard';
 import { PageHeader, MoreMenuItem, PeriodPicker, periodToDays, type TimePeriod } from '../common';
@@ -39,7 +38,6 @@ export function AnalyticsDashboard() {
       <div className={styles.chartsGrid}>
         <VolumeChart days={days} />
         <FrequencyChart days={days} />
-        <MuscleChart days={days} />
       </div>
 
       <StrengthStandards />

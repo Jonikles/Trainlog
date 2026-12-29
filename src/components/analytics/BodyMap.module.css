@@ -1,0 +1,28 @@
+.svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.silhouette path {
+  fill: #242424;
+  stroke: #242424;
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+
+.muscle,
+.part {
+  stroke: var(--color-bg);
+  stroke-width: 0.8;
+  stroke-linejoin: round;
+}
+
+.tappable {
+  cursor: pointer;
+}
+
+.selected {
+  stroke: var(--color-text);
+  stroke-width: 1.6;
+}

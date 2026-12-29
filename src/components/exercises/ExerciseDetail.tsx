@@ -315,7 +315,7 @@ export function ExerciseDetail() {
         {/* Demo image + muscle diagram */}
         <ExerciseImage exerciseName={exercise.name} />
 
-        {muscles.length > 0 && <MuscleHighlighter name={exercise.name} muscleGroups={muscles} />}
+        {muscles.length > 0 && <MuscleHighlighter muscleGroups={muscles} />}
 
         {/* Variations section */}
         {variations && variations.length > 0 && (

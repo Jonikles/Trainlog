@@ -1,138 +1,86 @@
-import { useState, useCallback } from 'react';
-import Model from 'react-body-highlighter';
-import type { Muscle, IMuscleStats } from 'react-body-highlighter';
+import { useState } from 'react';
 import { useMuscleDistribution, useMuscleExerciseBreakdown } from '../../hooks/useStats';
-import {
-  REVERSE_MUSCLE_MAP,
-  TIER_COLORS,
-  TIER_LABELS,
-  MUSCLE_COLORS,
-  buildMuscleHeatmap,
-  volumeTier,
-} from './muscleMap';
+import type { MuscleGroup } from '../../types/exercise';
+import { formatMuscleGroup, formatCompactNumber } from '../common/format';
+import { BodyMap } from './BodyMap';
+import { MUSCLE_COLORS, MUSCLE_REGIONS, TIER_COLORS, TIER_LABELS, muscleTiers } from './muscleMap';
 import styles from './Analytics.module.css';
-
-/** Human-readable labels for library muscle names. */
-const MUSCLE_LABELS: Record<string, string> = {
-  'chest': 'Chest',
-  'abs': 'Abs',
-  'obliques': 'Obliques',
-  'quadriceps': 'Quads',
-  'hamstring': 'Hamstrings',
-  'gluteal': 'Glutes',
-  'calves': 'Calves',
-  'adductor': 'Adductors',
-  'abductors': 'Abductors',
-  'biceps': 'Biceps',
-  'triceps': 'Triceps',
-  'forearm': 'Forearms',
-  'front-deltoids': 'Front Delts',
-  'back-deltoids': 'Rear Delts',
-  'trapezius': 'Traps',
-  'upper-back': 'Upper Back',
-  'lower-back': 'Lower Back',
-  'neck': 'Neck',
-};
 
 interface MuscleHeatmapProps {
   days: number;
 }
 
+/** Body map coloured by sets per muscle, a tap-through exercise breakdown, and every muscle listed */
 export function MuscleHeatmap({ days }: MuscleHeatmapProps) {
   const distribution = useMuscleDistribution(days);
-  const [selectedMuscle, setSelectedMuscle] = useState<Muscle | null>(null);
-
-  // Get the app-level muscle groups for the selected library muscle
-  const selectedMuscleGroups = selectedMuscle
-    ? REVERSE_MUSCLE_MAP[selectedMuscle] ?? null
-    : null;
-
-  const breakdown = useMuscleExerciseBreakdown(days, selectedMuscleGroups);
-
-  const handleMuscleClick = useCallback((stats: IMuscleStats) => {
-    setSelectedMuscle((prev) =>
-      prev === stats.muscle ? null : stats.muscle
-    );
-  }, []);
+  const [selected, setSelected] = useState<MuscleGroup | null>(null);
+  const breakdown = useMuscleExerciseBreakdown(days, selected ? [selected] : null);
 
   if (!distribution || distribution.length === 0) {
     return (
       <div className={styles.chart}>
-        <h3 className={styles.chartTitle}>Muscle balance</h3>
+        <h3 className={styles.chartTitle}>Muscles</h3>
         <div className={styles.empty}>No workout data yet</div>
       </div>
     );
   }
 
-  const { muscleVolumes, maxVol, tieredData } = buildMuscleHeatmap(distribution);
-
-  // Get tier color for the selected muscle (for the drill-down header accent)
-  const selectedTierColor = selectedMuscle
-    ? TIER_COLORS[volumeTier((muscleVolumes.get(selectedMuscle) ?? 0) / maxVol) - 1]
-    : undefined;
-
-  const selectedLabel = selectedMuscle
-    ? MUSCLE_LABELS[selectedMuscle] ?? selectedMuscle
-    : '';
-
-  const formatVolume = (kg: number) => {
-    if (kg >= 1000) return `${(kg / 1000).toFixed(1)}k`;
-    return `${kg}`;
+  const tiers = muscleTiers(distribution);
+  const byMuscle = new Map(distribution.map((d) => [d.muscleGroup as MuscleGroup, d]));
+  const maxSets = Math.max(...distribution.map((d) => d.sets), 1);
+  const colorFor = (m: MuscleGroup) => {
+    const tier = tiers.get(m);
+    return tier ? TIER_COLORS[tier - 1] : undefined;
   };
-
-  const bodyColor = MUSCLE_COLORS.body;
+  const toggle = (m: MuscleGroup) => setSelected((prev) => (prev === m ? null : m));
+  const selectedStats = selected ? byMuscle.get(selected) : undefined;
+  const selectedColor = selected ? colorFor(selected) ?? MUSCLE_COLORS.body : undefined;
 
   return (
     <div className={styles.chart}>
-      <h3 className={styles.chartTitle}>Muscle balance</h3>
-      <p className={styles.chartHint}>Tap a muscle to see exercise breakdown</p>
+      <h3 className={styles.chartTitle}>Muscles</h3>
+      <p className={styles.chartHint}>Coloured by working sets. Tap a muscle to see which exercises hit it.</p>
       <div className={styles.heatmapBody}>
         <div className={styles.heatmapView}>
-          <Model
-            data={tieredData}
-            type="anterior"
-            bodyColor={bodyColor}
-            highlightedColors={TIER_COLORS}
-            onClick={handleMuscleClick}
-            svgStyle={{ width: '100%', height: 'auto' }}
-          />
+          <BodyMap view="front" colorFor={colorFor} selected={selected} onSelect={toggle} />
           <span className={styles.heatmapViewLabel}>Front</span>
         </div>
         <div className={styles.heatmapView}>
-          <Model
-            data={tieredData}
-            type="posterior"
-            bodyColor={bodyColor}
-            highlightedColors={TIER_COLORS}
-            onClick={handleMuscleClick}
-            svgStyle={{ width: '100%', height: 'auto' }}
-          />
+          <BodyMap view="back" colorFor={colorFor} selected={selected} onSelect={toggle} />
           <span className={styles.heatmapViewLabel}>Back</span>
         </div>
       </div>
 
-      {/* Drill-down panel */}
-      {selectedMuscle && (
+      <div className={styles.heatmapLegend}>
+        {TIER_LABELS.map((t) => (
+          <div key={t.label} className={styles.legendItem}>
+            <span className={styles.legendSwatch} style={{ backgroundColor: t.color }} />
+            <span className={styles.legendLabel}>{t.label}</span>
+          </div>
+        ))}
+        <div className={styles.legendItem}>
+          <span className={styles.legendSwatch} style={{ backgroundColor: MUSCLE_COLORS.body }} />
+          <span className={styles.legendLabel}>Not trained</span>
+        </div>
+      </div>
+
+      {selected && (
         <div className={styles.drillDown}>
           <div className={styles.drillDownHeader}>
-            <span
-              className={styles.drillDownDot}
-              style={{ backgroundColor: selectedTierColor }}
-            />
-            <span className={styles.drillDownTitle}>{selectedLabel}</span>
+            <span className={styles.drillDownDot} style={{ backgroundColor: selectedColor }} />
+            <span className={styles.drillDownTitle}>{formatMuscleGroup(selected)}</span>
             <span className={styles.drillDownVolume}>
-              <span className="num">{formatVolume(muscleVolumes.get(selectedMuscle) ?? 0)}</span> kg total
+              <span className="num">{selectedStats?.sets ?? 0}</span> sets
             </span>
             <button
               type="button"
               className={styles.drillDownClose}
-              onClick={() => setSelectedMuscle(null)}
+              onClick={() => setSelected(null)}
               aria-label="Close"
             >
               ×
             </button>
           </div>
-
           {breakdown && breakdown.length > 0 ? (
             <div className={styles.drillDownList}>
               {breakdown.map((item) => (
@@ -144,38 +92,48 @@ export function MuscleHeatmap({ days }: MuscleHeatmapProps) {
                   <div className={styles.drillDownBar}>
                     <div
                       className={styles.drillDownBarFill}
-                      style={{
-                        width: `${item.percentage}%`,
-                        backgroundColor: selectedTierColor,
-                      }}
+                      style={{ width: `${item.percentage}%`, backgroundColor: selectedColor }}
                     />
-                  </div>
-                  <div className={styles.drillDownMeta}>
-                    <span className="num">{formatVolume(item.volume)} kg</span>
-                    <span className="num">{item.percentage}%</span>
                   </div>
                 </div>
               ))}
             </div>
-          ) : breakdown === null ? null : (
-            <div className={styles.drillDownEmpty}>
-              No exercises found for this muscle group
-            </div>
+          ) : breakdown === undefined ? null : (
+            <div className={styles.drillDownEmpty}>Not trained in this period</div>
           )}
         </div>
       )}
 
-      <div className={styles.heatmapLegend}>
-        {TIER_LABELS.map((t) => (
-          <div key={t.label} className={styles.legendItem}>
-            <span className={styles.legendSwatch} style={{ backgroundColor: t.color }} />
-            <span className={styles.legendLabel}>{t.label}</span>
+      <div className={styles.muscleRegions}>
+        {MUSCLE_REGIONS.map((region) => (
+          <div key={region.label} className={styles.muscleRegion}>
+            <span className={styles.muscleRegionLabel}>{region.label}</span>
+            {region.muscles.map((m) => {
+              const stats = byMuscle.get(m);
+              const sets = stats?.sets ?? 0;
+              return (
+                <button
+                  key={m}
+                  type="button"
+                  className={`${styles.muscleRow} ${selected === m ? styles.muscleRowSelected : ''}`}
+                  onClick={() => toggle(m)}
+                >
+                  <span className={styles.muscleRowName}>{formatMuscleGroup(m)}</span>
+                  <span className={styles.muscleRowBar}>
+                    <span
+                      className={styles.muscleRowFill}
+                      style={{ width: `${(sets / maxSets) * 100}%`, backgroundColor: colorFor(m) }}
+                    />
+                  </span>
+                  <span className={`num ${styles.muscleRowSets}`}>{sets}</span>
+                  <span className={`num ${styles.muscleRowVolume}`}>
+                    {stats && stats.volume > 0 ? `${formatCompactNumber(stats.volume)} kg` : ''}
+                  </span>
+                </button>
+              );
+            })}
           </div>
         ))}
-        <div className={styles.legendItem}>
-          <span className={styles.legendSwatch} style={{ backgroundColor: bodyColor }} />
-          <span className={styles.legendLabel}>Not trained</span>
-        </div>
       </div>
     </div>
   );
