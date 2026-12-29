@@ -271,12 +271,6 @@ function PickerContent({
           </p>
         )}
       </div>
-
-      <div className={styles.footer}>
-        <Button variant="secondary" onClick={onClose}>
-          Cancel
-        </Button>
-      </div>
     </div>
   );
 }

@@ -34,6 +34,8 @@ export function Modal({ isOpen, onClose, title, children }: ModalProps) {
       const keyboardInset = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
       dialog.style.setProperty('--keyboard-inset', `${keyboardInset}px`);
       dialog.style.setProperty('--visible-height', `${vv.height}px`);
+      // The keyboard covers the home-bar area, so the sheet drops its space for it
+      dialog.toggleAttribute('data-keyboard', keyboardInset > 0);
     };
     update();
     vv.addEventListener('resize', update);

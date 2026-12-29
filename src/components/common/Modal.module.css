@@ -9,7 +9,8 @@
   width: 100%;
   max-width: 100%;
   max-height: 90vh;
-  max-height: min(90dvh, calc(var(--visible-height, 100dvh) - 12px));
+  /* Below the status bar too: an installed app draws under it */
+  max-height: min(90dvh, calc(var(--visible-height, 100dvh) - env(safe-area-inset-top, 0px) - 12px));
   padding: 0;
   margin: 0;
   border: 1px solid var(--color-border-strong);
@@ -35,7 +36,7 @@
   display: flex;
   flex-direction: column;
   max-height: 90vh;
-  max-height: min(90dvh, calc(var(--visible-height, 100dvh) - 12px));
+  max-height: min(90dvh, calc(var(--visible-height, 100dvh) - env(safe-area-inset-top, 0px) - 12px));
 }
 
 /* Grab-handle hint */
@@ -111,6 +112,10 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
+}
+
+.modal[data-keyboard] .body {
+  padding-bottom: var(--space-md);
 }
 
 @keyframes sheetIn {
