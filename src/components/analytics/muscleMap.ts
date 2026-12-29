@@ -1,10 +1,11 @@
 import type { MuscleGroup } from '../../types/exercise';
 
-/** Body map colours (dark UI only): untrained muscle, highlighted muscle, non-muscle body part */
+/** Body map colours (dark UI only): untrained muscle, highlighted muscle, body and non-muscle parts, lines */
 export const MUSCLE_COLORS = {
-  body: '#3a3a3a',
+  body: '#2a333d',
   highlight: '#ef4444',
-  part: '#2f2f2f',
+  part: '#1e252d',
+  line: '#4a5664',
 } as const;
 
 /** Heatmap tier colors, index 0 = tier 1 (minimal) … index 4 = tier 5 (highest) */

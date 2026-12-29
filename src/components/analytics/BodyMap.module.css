@@ -4,17 +4,23 @@
   height: auto;
 }
 
-.silhouette path {
-  fill: #242424;
-  stroke: #242424;
-  stroke-width: 3;
+.shape {
+  stroke: var(--body-line);
+  stroke-width: 0.7;
   stroke-linejoin: round;
 }
 
-.muscle,
-.part {
-  stroke: var(--color-bg);
-  stroke-width: 0.8;
+.line {
+  fill: none;
+  stroke: var(--body-line);
+  stroke-width: 0.7;
+  stroke-linecap: round;
+}
+
+.outline {
+  fill: none;
+  stroke: var(--body-line);
+  stroke-width: 1.1;
   stroke-linejoin: round;
 }
 
@@ -23,6 +29,9 @@
 }
 
 .selected {
+  fill: none;
   stroke: var(--color-text);
   stroke-width: 1.6;
+  stroke-linejoin: round;
+  pointer-events: none;
 }

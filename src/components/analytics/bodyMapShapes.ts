@@ -1,70 +1,102 @@
 import type { MuscleGroup } from '../../types/exercise';
+import { mirrorOutline, smoothPath, type PathPoint } from '../../utils/smoothPath';
 
-/**
- * Outlines for the body map, drawn on a 200 × 380 canvas. Each shape is the
- * figure's left half (x up to 100); the right half is the same shape mirrored,
- * so every muscle is drawn on both sides. Shapes without a muscle are body
- * parts (head, hands, knees, feet) that are always shown in the base colour.
+/*
+ * The body map drawing. Coordinates are the viewer's left half of a 200 x 400 box; every shape
+ * is drawn again mirrored about x = 100, so each muscle shows on both sides of the body.
+ * Shapes may reach past the body outline: BodyMap clips them to it, which keeps every edge
+ * on the outline without having to match it point for point.
  */
-export interface BodyShape {
-  d: string;
+
+const C = 1;
+
+interface BodyShapeSpec {
   muscle?: MuscleGroup;
-  /** Drawn once on the centre line instead of mirrored */
-  centred?: boolean;
+  /** Non-muscle body part, drawn in the base colour */
+  part?: string;
+  pts: PathPoint[];
 }
 
-const HEAD = 'M100,8 C111,8 118,17 118,30 C118,43 110,52 100,52 C90,52 82,43 82,30 C82,17 89,8 100,8 Z';
-const HAND = 'M50,184 C45,192 44,204 47,214 C50,220 57,219 59,212 L62,198 L60,184 Z';
-const ELBOW = 'M57,134 C55,137 55,140 56,143 L67,143 C68,140 68,137 67,134 Z';
-const KNEE = 'M76,266 C75,272 76,278 78,282 L91,282 C93,278 93,272 92,266 Z';
-const FOOT = 'M76,350 L90,350 C93,358 96,366 93,372 L73,372 C70,364 72,356 76,350 Z';
+export interface BodyShape {
+  muscle?: MuscleGroup;
+  d: string;
+}
 
-const SIDE_DELT = 'M70,68 C58,68 49,78 49,92 C49,96 51,98 54,98 C54,86 60,76 72,70 Z';
-
-export const FRONT_SHAPES: BodyShape[] = [
-  { d: HEAD, centred: true },
-  { d: 'M90,50 L110,50 L112,62 C106,65 94,65 88,62 Z', muscle: 'neck', centred: true },
-  { d: 'M88,60 C84,64 78,67 72,69 L84,70 C88,68 90,65 90,61 Z', muscle: 'traps' },
-  { d: SIDE_DELT, muscle: 'side-delts' },
-  { d: 'M72,70 C61,76 55,86 55,98 L66,94 C67,85 71,78 79,72 Z', muscle: 'front-delts' },
-  { d: 'M81,71 L99,71 L99,85 L71,88 C71,80 75,74 81,71 Z', muscle: 'upper-chest' },
-  { d: 'M71,90 L99,87 L99,99 L74,102 C71,98 70,94 71,90 Z', muscle: 'mid-chest' },
-  { d: 'M75,104 L99,101 L99,110 C90,114 81,112 77,108 Z', muscle: 'lower-chest' },
-  { d: 'M57,100 C53,110 53,122 57,132 L67,132 C69,121 68,108 66,96 Z', muscle: 'biceps' },
-  { d: ELBOW },
-  { d: 'M56,145 C52,156 50,168 50,182 L56,182 C57,168 59,156 62,145 Z', muscle: 'brachioradialis' },
-  { d: 'M63,145 C63,157 61,170 58,182 L62,182 C66,170 69,157 68,145 Z', muscle: 'forearms' },
-  { d: HAND },
-  { d: 'M88,114 L99,114 L99,140 L87,140 C86,131 86,122 88,114 Z', muscle: 'upper-abs' },
-  { d: 'M87,142 L99,142 L99,174 C94,174 90,170 88,163 C87,156 86,149 87,142 Z', muscle: 'lower-abs' },
-  { d: 'M77,112 C80,115 83,115 85,114 C84,130 84,148 86,162 C81,157 77,148 76,138 C75,129 75,120 77,112 Z', muscle: 'obliques' },
-  { d: 'M75,156 C71,168 69,180 69,194 L76,188 C78,178 81,170 85,166 Z', muscle: 'abductors' },
-  { d: 'M77,190 C71,206 71,236 76,264 L91,264 C94,242 94,214 93,186 C88,178 82,180 77,190 Z', muscle: 'quads' },
-  { d: 'M95,180 L99,178 L99,238 C96,236 95,228 94,218 C94,206 94,192 95,180 Z', muscle: 'adductors' },
-  { d: KNEE },
-  { d: 'M77,285 C71,300 72,322 78,346 L88,346 C92,322 92,300 90,285 Z', muscle: 'calves' },
-  { d: FOOT },
+const OUTLINE_HALF: PathPoint[] = [
+  [100,9,C],[90,11],[85,20],[84,31],[86,41],[89,48],[88,53],[86,56],[77,60],[63,63],[52,66],[42,72],[36,84],[34,98],
+  [32,114],[29,130],[27,144],[24,158],[20,174],[17,190],[16,198],[11,204],[7,212],[9,216],[14,212],
+  [12,222],[11,232],[14,238],[20,238],[25,234],[29,224],[30,210],[28,199],[31,184],[36,168],[41,154],[44,146],
+  [47,134],[52,122],[57,112],[63,104],[65,116],[68,130],[70,144],[70,156],[70,170],[68,184],[65,198],[61,216],
+  [60,240],[62,262],[66,276],[66,290],[62,304],[62,322],[67,344],[71,360],[70,372],[69,382],[74,388],[86,389],
+  [90,385],[90,372],[89,362],[92,345],[95,324],[95,304],[92,288],[93,270],[96,245],[98,222],[99,210],[100,206,C],
 ];
 
-export const BACK_SHAPES: BodyShape[] = [
-  { d: HEAD, centred: true },
-  { d: 'M90,50 L110,50 L111,58 C105,61 95,61 89,58 Z', muscle: 'neck', centred: true },
-  { d: 'M89,57 C86,63 80,67 72,69 C82,72 90,76 99,90 L99,57 Z', muscle: 'traps' },
-  { d: SIDE_DELT, muscle: 'side-delts' },
-  { d: 'M72,70 C61,76 55,86 55,98 L66,94 C67,86 71,79 78,74 Z', muscle: 'rear-delts' },
-  { d: 'M80,75 C88,79 94,85 99,93 L99,108 L91,106 C86,96 82,86 80,75 Z', muscle: 'rhomboids' },
-  { d: 'M78,77 C80,90 85,100 90,108 L82,118 C75,110 71,98 70,86 C72,81 75,78 78,77 Z', muscle: 'lats-upper' },
-  { d: 'M83,120 L91,110 L92,150 C85,145 80,136 78,126 Z', muscle: 'lats-lower' },
-  { d: 'M93,110 L99,110 L99,158 L93,158 C92,142 92,126 93,110 Z', muscle: 'erector-spinae' },
-  { d: 'M57,100 C53,110 53,122 57,132 L67,132 C69,121 68,108 66,96 Z', muscle: 'triceps' },
-  { d: ELBOW },
-  { d: 'M56,145 C52,157 50,169 50,182 L60,182 C63,170 67,158 68,145 Z', muscle: 'forearms' },
-  { d: HAND },
-  { d: 'M77,150 C80,153 86,156 92,158 L80,166 C77,162 76,156 77,150 Z', muscle: 'abductors' },
-  { d: 'M80,168 L93,160 L99,162 L99,198 C92,202 84,200 79,194 C76,186 76,176 80,168 Z', muscle: 'glutes' },
-  { d: 'M79,200 C74,220 74,244 78,264 L92,264 C94,244 94,222 95,202 C89,204 84,203 79,200 Z', muscle: 'hamstrings' },
-  { d: 'M97,202 L99,201 L99,240 C97,236 96,224 97,202 Z', muscle: 'adductors' },
-  { d: KNEE },
-  { d: 'M77,285 C71,300 72,322 78,346 L89,346 C94,322 95,300 90,285 Z', muscle: 'calves' },
-  { d: FOOT },
+const ELBOW: BodyShapeSpec = { part: 'elbow', pts: [[31,142],[39,144],[44,147],[38,150],[30,149]] };
+
+const FRONT: BodyShapeSpec[] = [
+  { muscle: 'neck', pts: [[89,42],[93,47],[98,58],[99,66],[94,66],[89,55],[87,47]] },
+  { muscle: 'traps', pts: [[88,50],[92,61],[82,65],[68,68],[56,71],[52,62],[75,56],[85,46]] },
+  { muscle: 'front-delts', pts: [[76,65],[64,66],[58,74],[56,86],[56,98],[58,108],[62,111],[64,98],[67,84],[75,70]] },
+  { muscle: 'side-delts', pts: [[62,65],[46,64],[32,80],[29,104],[42,116],[51,110],[52,92],[55,77]] },
+  { muscle: 'upper-chest', pts: [[99,65,C],[90,63],[80,66],[73,72],[69,82],[86,81],[99,82,C]] },
+  { muscle: 'mid-chest', pts: [[99,84,C],[86,83],[69,84],[66,92],[67,99],[84,100],[99,101,C]] },
+  { muscle: 'lower-chest', pts: [[99,103,C],[86,102],[68,101],[68,108],[76,116],[88,120],[99,119,C]] },
+  { muscle: 'lats-upper', pts: [[63,104],[60,116],[64,130],[68,128],[68,114],[67,106]] },
+  { muscle: 'biceps', pts: [[54,112],[44,115],[36,126],[33,136],[33,144],[40,146],[47,136],[52,126],[56,116]] },
+  { muscle: 'triceps', pts: [[59,108],[66,110],[58,130],[50,152],[43,150],[47,140],[52,128],[57,118]] },
+  { muscle: 'brachioradialis', pts: [[31,138],[23,150],[18,166],[14,182],[21,184],[27,168],[34,152],[38,142]] },
+  { muscle: 'forearms', pts: [[41,150],[35,160],[30,174],[25,190],[23,200],[31,201],[36,186],[41,170],[47,154],[45,148]] },
+  ELBOW,
+  { muscle: 'obliques', pts: [[72,120],[67,126],[65,140],[68,160],[68,178],[64,190],[80,186],[86,176],[86,160],[84,140],[86,126],[84,121]] },
+  { muscle: 'upper-abs', pts: [[99,122,C],[90,122],[88,127],[88,134],[99,134,C]] },
+  { muscle: 'upper-abs', pts: [[99,137,C],[88,137],[87,142],[88,148],[99,148,C]] },
+  { muscle: 'lower-abs', pts: [[99,150,C],[88,150],[87,157],[88,163],[99,163,C]] },
+  { muscle: 'lower-abs', pts: [[99,166,C],[88,166],[89,178],[93,188],[99,192,C]] },
+  { muscle: 'abductors', pts: [[68,186],[54,194],[52,212],[66,214],[72,200],[76,190]] },
+  { muscle: 'quads', pts: [[66,216],[53,230],[55,258],[65,279],[74,272],[74,242],[72,215]] },
+  { muscle: 'quads', pts: [[80,192],[76,210],[76,244],[79,266],[84,268],[87,244],[88,212],[85,196]] },
+  { muscle: 'quads', pts: [[90,238],[86,254],[86,268],[92,272],[98,260],[97,246]] },
+  { muscle: 'adductors', pts: [[90,196],[88,210],[89,234],[93,238],[97,222],[101,212],[96,204]] },
+  { part: 'knee', pts: [[80,274],[86,277],[88,285],[83,291],[77,289],[75,281]] },
+  { muscle: 'calves', pts: [[72,290],[58,300],[56,320],[63,342],[72,342],[75,320],[75,298]] },
+  { muscle: 'calves', pts: [[88,290],[98,300],[99,322],[94,342],[88,336],[86,312],[86,296]] },
+];
+
+const BACK: BodyShapeSpec[] = [
+  { muscle: 'neck', pts: [[91,42],[99,44,C],[99,58,C],[92,58],[88,50]] },
+  { muscle: 'traps', pts: [[99,58,C],[92,58],[86,57],[74,60],[54,64],[58,73],[76,76],[86,84],[92,98],[96,110],[99,118,C]] },
+  { muscle: 'rear-delts', pts: [[73,73],[62,71],[57,82],[57,96],[59,108],[63,108],[66,96],[70,84]] },
+  { muscle: 'side-delts', pts: [[62,65],[46,64],[32,80],[29,104],[42,116],[51,110],[52,92],[55,77]] },
+  { muscle: 'rhomboids', pts: [[76,78.5],[85,86],[90.5,99],[94,110],[93,114],[84,105],[76,93],[72,82]] },
+  { muscle: 'lats-upper', pts: [[70,86],[60,98],[58,110],[60,124],[78,128],[90,124],[92,118],[82,108],[73,95]] },
+  { muscle: 'lats-lower', pts: [[64,128],[66,146],[71,161],[82,167],[91,160],[92,140],[91,128],[80,131]] },
+  { muscle: 'erector-spinae', pts: [[99,120,C],[95,120],[94,140],[93,160],[92,178],[99,184,C]] },
+  { muscle: 'obliques', pts: [[66,150],[64,172],[66,184],[78,181],[84,175],[75,168],[69,160]] },
+  { muscle: 'triceps', pts: [[61,106],[48,104],[32,118],[25,142],[36,150],[45,150],[54,130],[63,114]] },
+  { muscle: 'brachioradialis', pts: [[31,138],[23,150],[18,166],[14,182],[21,184],[27,168],[34,152],[38,142]] },
+  { muscle: 'forearms', pts: [[41,150],[35,160],[30,174],[25,190],[23,200],[31,201],[36,186],[41,170],[47,154],[45,148]] },
+  ELBOW,
+  { muscle: 'abductors', pts: [[72,172],[60,180],[55,196],[72,190],[84,184],[90,180],[84,174]] },
+  { muscle: 'glutes', pts: [[99,184,C],[90,182],[78,188],[60,198],[56,212],[70,222],[86,223],[99,218,C]] },
+  { muscle: 'hamstrings', pts: [[66,225],[54,240],[57,262],[66,281],[75,274],[78,250],[78,228],[73,225]] },
+  { muscle: 'hamstrings', pts: [[81,226],[80,250],[82,270],[87,276],[92,264],[93,240],[89,226]] },
+  { muscle: 'adductors', pts: [[94,222],[93,240],[95,252],[98,238],[101,224]] },
+  { part: 'knee', pts: [[71,280],[80,283],[89,282],[87,288],[79,289],[71,286]] },
+  { muscle: 'calves', pts: [[72,290],[57,302],[56,322],[66,340],[76,337],[79,316],[79,295]] },
+  { muscle: 'calves', pts: [[82,292],[82,316],[85,337],[92,340],[99,322],[98,302],[88,290]] },
+];
+
+const toShapes = (specs: BodyShapeSpec[]): BodyShape[] =>
+  specs.map((s) => ({ muscle: s.muscle, d: smoothPath(s.pts) }));
+
+/** Whole body outline (both halves) */
+export const BODY_OUTLINE = smoothPath(mirrorOutline(OUTLINE_HALF, 100));
+export const FRONT_SHAPES = toShapes(FRONT);
+export const BACK_SHAPES = toShapes(BACK);
+/** Unfilled detail lines (fingers, joints), mirrored like the shapes */
+export const FRONT_LINES: readonly string[] = [
+  'M14 223L16 234', 'M19 224L20 236', 'M24 223L24 233', 'M96 205Q100 210 104 205', 'M70 362Q78 366 82 362',
+];
+export const BACK_LINES: readonly string[] = [
+  'M14 223L16 234', 'M19 224L20 236', 'M24 223L24 233', 'M78 343Q81 352 80 362', 'M84 343Q81 352 82 362',
 ];
