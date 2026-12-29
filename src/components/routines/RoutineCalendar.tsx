@@ -23,6 +23,7 @@ function getStatusIcon(status: CalendarDayStatus): string {
     case 'sick': return '+';
     case 'rest': return '—';
     case 'pending': return '•';
+    case 'run': return '↗';
     default: return '';
   }
 }
@@ -34,6 +35,7 @@ function getStatusClass(status: CalendarDayStatus): string {
     case 'sick': return styles.sick;
     case 'rest': return styles.rest;
     case 'pending': return styles.pending;
+    case 'run': return styles.pending;
     default: return '';
   }
 }
@@ -80,9 +82,9 @@ export function RoutineCalendar({ routine }: RoutineCalendarProps) {
   };
 
   const handleDayClick = (day: CalendarDay) => {
-    if (day.sessionId && day.status === 'completed') {
-      navigate(`/history/${day.sessionId}`);
-    }
+    if (day.status !== 'completed') return;
+    if (day.sessionId) navigate(`/history/${day.sessionId}`);
+    else if (day.runId) navigate(`/running/${day.runId}`);
   };
 
   // Calculate starting day offset for the month
@@ -141,7 +143,7 @@ export function RoutineCalendar({ routine }: RoutineCalendarProps) {
               key={index}
               className={`${styles.day} ${day ? getStatusClass(day.status) : styles.empty} ${
                 day && isToday(day.date) ? styles.today : ''
-              } ${day?.sessionId && day?.status === 'completed' ? styles.clickable : ''}`}
+              } ${(day?.sessionId || day?.runId) && day?.status === 'completed' ? styles.clickable : ''}`}
               onClick={() => day && handleDayClick(day)}
               title={day ? `${day.templateName ?? 'Rest'} - ${day.status}` : ''}
             >
@@ -177,6 +179,10 @@ export function RoutineCalendar({ routine }: RoutineCalendarProps) {
         <div className={styles.legendItem}>
           <span className={`${styles.legendDot} ${styles.pending}`}>•</span>
           <span>Pending</span>
+        </div>
+        <div className={styles.legendItem}>
+          <span className={`${styles.legendDot} ${styles.pending}`}>↗</span>
+          <span>Run</span>
         </div>
         <div className={styles.legendItem}>
           <span className={`${styles.legendDot} ${styles.rest}`}>—</span>

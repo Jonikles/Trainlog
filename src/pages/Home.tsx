@@ -218,8 +218,8 @@ function useWeekStrip(weekStartDay: number, routine: Routine | undefined, today:
     return days.map((d) => {
       const ts = d.getTime();
       const daySessions = byDay.get(ts) ?? [];
-      const scheduled =
-        routine?.type === 'fixed' && !!routine.schedule.find((s) => s.dayIndex === d.getDay())?.templateId;
+      const slot = routine?.type === 'fixed' ? routine.schedule.find((s) => s.dayIndex === d.getDay()) : undefined;
+      const scheduled = !!slot?.templateId || !!slot?.run;
       let state: DayState;
       if (daySessions.some(isRealWorkout)) state = 'done';
       else if (daySessions.some((s) => s.status === 'sick')) state = 'sick';

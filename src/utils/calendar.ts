@@ -1,11 +1,11 @@
 import { db } from '../db';
-import type { Routine, Session } from '../types';
+import type { Routine, RoutineDay, Run, Session } from '../types';
 import { startOfLocalDay, startOfNextLocalDay } from './session';
 
 /**
  * Calendar day status types for the routine calendar view
  */
-export type CalendarDayStatus = 'pending' | 'completed' | 'skipped' | 'sick' | 'rest';
+export type CalendarDayStatus = 'pending' | 'completed' | 'skipped' | 'sick' | 'rest' | 'run';
 
 /**
  * Calendar day data structure
@@ -15,6 +15,8 @@ export interface CalendarDay {
   templateId: string | null;
   templateName: string | null;
   sessionId: string | null;
+  /** A run logged that day, shown when there was no gym session */
+  runId: string | null;
   status: CalendarDayStatus;
 }
 
@@ -46,6 +48,37 @@ function getDayStatus(templateId: string | null, session: Session | undefined): 
   // No session (past or future) shows as pending.
   if (session) return session.status ?? (session.completedAt ? 'completed' : 'pending');
   return 'pending';
+}
+
+/**
+ * One calendar day. A gym session that day wins; otherwise a run slot is done
+ * once a run is logged that day, and a run logged on a day without a planned
+ * workout shows as done too.
+ */
+function buildDay(
+  date: Date,
+  slot: RoutineDay | null | undefined,
+  session: Session | undefined,
+  run: Run | undefined,
+  templateName: (id: string) => string | null
+): CalendarDay {
+  const templateId = session ? session.templateId ?? null : slot?.templateId ?? null;
+  const base = { date, templateId, templateName: templateId ? templateName(templateId) : null, sessionId: null, runId: null };
+  if (session) return { ...base, sessionId: session.id, status: getDayStatus(templateId, session) };
+  if (run && !templateId) return { ...base, templateName: 'Run', runId: run.id, status: 'completed' };
+  if (slot?.run) return { ...base, templateName: 'Run', status: 'run' };
+  return { ...base, status: getDayStatus(templateId, undefined) };
+}
+
+/** Runs that started between two times, by local day */
+async function runsByDay(from: number, to: number): Promise<Map<number, Run>> {
+  const runs = await db.runs.where('startedAt').between(from, to, true, false).toArray();
+  const map = new Map<number, Run>();
+  for (const r of runs) {
+    const key = startOfLocalDay(r.startedAt);
+    if (!map.has(key)) map.set(key, r);
+  }
+  return map;
 }
 
 /** Find the session (if any) that started on the given local day */
@@ -86,21 +119,19 @@ async function getFixedRoutineCalendar(
     .toArray();
 
   const templateMap = await getTemplateMap(routine);
+  const runs = await runsByDay(startOfMonth, startOfNextMonth);
 
   for (const date of days) {
-    const dayOfWeek = date.getDay();
-    const scheduleDay = routine.schedule.find((d) => d.dayIndex === dayOfWeek);
-    const templateId = scheduleDay?.templateId ?? null;
-    const template = templateId ? templateMap.get(templateId) : null;
-    const session = findSessionOnDay(sessions, date);
-
-    result.push({
-      date,
-      templateId,
-      templateName: template?.name ?? null,
-      sessionId: session?.id ?? null,
-      status: getDayStatus(templateId, session),
-    });
+    const scheduleDay = routine.schedule.find((d) => d.dayIndex === date.getDay());
+    result.push(
+      buildDay(
+        date,
+        scheduleDay,
+        findSessionOnDay(sessions, date),
+        runs.get(startOfLocalDay(date.getTime())),
+        (id) => templateMap.get(id)?.name ?? null
+      )
+    );
   }
 
   return result;
@@ -165,6 +196,7 @@ async function getRollingRoutineCalendar(
   const templateMap = new Map(templates.filter(Boolean).map((t) => [t!.id, t!]));
 
   const actedToday = findSessionOnDay(sessions, today) !== undefined;
+  const runs = await runsByDay(startOfMonth, startOfNextMonth);
 
   for (const date of days) {
     const session = findSessionOnDay(sessions, date);
@@ -177,15 +209,15 @@ async function getRollingRoutineCalendar(
 
     // A logged day shows what was actually done; otherwise the slot the position gives.
     // A past day with nothing logged had nothing due: missed workouts are logged as skipped.
-    const templateId = session ? session.templateId ?? null : slot !== null ? routine.schedule[slot]?.templateId ?? null : null;
-
-    result.push({
-      date,
-      templateId,
-      templateName: templateId ? templateMap.get(templateId)?.name ?? null : null,
-      sessionId: session?.id ?? null,
-      status: getDayStatus(templateId, session),
-    });
+    result.push(
+      buildDay(
+        date,
+        slot !== null ? routine.schedule[slot] : null,
+        session,
+        runs.get(startOfLocalDay(date.getTime())),
+        (id) => templateMap.get(id)?.name ?? null
+      )
+    );
   }
 
   return result;
