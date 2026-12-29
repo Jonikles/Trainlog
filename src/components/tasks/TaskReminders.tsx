@@ -4,6 +4,7 @@ import { useTasksDueForExercises, completeTask, createTask } from '../../hooks/u
 import { useExercise } from '../../hooks/useExercises';
 import { db } from '../../db';
 import type { Task } from '../../types';
+import { QuickAddTask } from './QuickAddTask';
 import styles from './TaskReminders.module.css';
 
 function ReminderItem({ task, showExercise }: { task: Task; showExercise: boolean }) {
@@ -22,12 +23,13 @@ function ReminderItem({ task, showExercise }: { task: Task; showExercise: boolea
   );
 }
 
-function ReminderBox({ tasks, showExercise, children, className = '' }: { tasks: Task[]; showExercise: boolean; children?: React.ReactNode; className?: string }) {
+function ReminderBox({ tasks, showExercise, children, action, className = '' }: { tasks: Task[]; showExercise: boolean; children?: React.ReactNode; action?: React.ReactNode; className?: string }) {
   return (
     <div className={`${styles.container} ${className}`}>
       <div className={styles.header}>
         <span className={styles.icon} aria-hidden="true">🔔</span>
         <span className={styles.title}>Reminders</span>
+        {action}
       </div>
       {tasks.length > 0 && (
         <div className={styles.list}>
@@ -48,14 +50,29 @@ export function TaskReminders({ exerciseIds }: { exerciseIds: string[] }) {
   return <ReminderBox tasks={tasks} showExercise />;
 }
 
-/** On the Today screen: reminders not tied to an exercise */
+/** On the Today screen: reminders not tied to an exercise, and a way to add any reminder */
 export function GeneralReminders({ className }: { className?: string }) {
+  const [isAdding, setIsAdding] = useState(false);
   const tasks = useLiveQuery(
     () => db.tasks.filter((t) => !t.isCompleted && !t.dueExerciseId).toArray(),
     [],
   );
-  if (!tasks || tasks.length === 0) return null;
-  return <ReminderBox tasks={tasks} showExercise={false} className={className} />;
+  if (!tasks) return null;
+  return (
+    <>
+      <ReminderBox
+        tasks={tasks}
+        showExercise={false}
+        className={className}
+        action={
+          <button type="button" className={styles.addBtn} onClick={() => setIsAdding(true)}>
+            + Add
+          </button>
+        }
+      />
+      <QuickAddTask isOpen={isAdding} onClose={() => setIsAdding(false)} />
+    </>
+  );
 }
 
 /** On an exercise's page: its reminders, plus a field to add one */

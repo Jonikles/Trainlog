@@ -98,3 +98,25 @@
 .doneBtn:disabled {
   opacity: 0.5;
 }
+
+.header:last-child {
+  margin-bottom: 0;
+}
+
+.addBtn {
+  margin-left: auto;
+  min-height: 36px;
+  padding: 0 var(--space-sm);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  font-family: inherit;
+  color: var(--color-accent);
+  background: none;
+  border: none;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.addBtn:active {
+  background-color: var(--overlay-pressed);
+}
