@@ -114,7 +114,7 @@ export function CloudBackupRows() {
   };
 
   let desc: string;
-  if (!connected) desc = 'Back up automatically, so removing the app never loses data';
+  if (!connected) desc = 'Backs up everything automatically: workouts, runs, templates, routines, exercises and settings';
   else if (status.busy) desc = 'Backing up…';
   else if (settings.lastCloudBackupAt) desc = `On · last backup ${formatAgo(settings.lastCloudBackupAt)}`;
   else desc = 'On · waiting for the first backup';

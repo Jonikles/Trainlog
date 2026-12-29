@@ -123,21 +123,7 @@ export async function collectExportData() {
 }
 
 /**
- * Export all data as JSON
- */
-export async function exportData(): Promise<string> {
-  const { version, ...rest } = await collectExportData();
-  const data = {
-    version,
-    exportedAt: new Date().toISOString(),
-    ...rest,
-  };
-
-  return JSON.stringify(data, null, 2);
-}
-
-/**
- * Import data from JSON
+ * Replace all data with a backup (used by cloud restore)
  */
 export async function importData(json: string): Promise<{ success: boolean; message: string }> {
   try {

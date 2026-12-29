@@ -4,12 +4,11 @@ import {
   useSettings,
   updateSetting,
   resetSettings,
-  exportData,
-  importData,
   clearAllData,
   factoryReset,
 } from '../../hooks/useSettings';
 import { disconnectGarmin } from '../../utils/garmin';
+import { exportWorkouts, importWorkouts } from '../../utils/workoutTransfer';
 import { GarminConnectModal } from '../running/GarminConnectModal';
 import { CloudBackupRows } from './CloudBackupRows';
 import styles from './Settings.module.css';
@@ -105,12 +104,12 @@ export function SettingsPage() {
   const [garminConnectOpen, setGarminConnectOpen] = useState(false);
 
   const handleExport = async () => {
-    const data = await exportData();
+    const data = await exportWorkouts();
     const blob = new Blob([data], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `trainlog-backup-${new Date().toISOString().split('T')[0]}.json`;
+    a.download = `trainlog-workouts-${new Date().toISOString().split('T')[0]}.json`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -124,7 +123,7 @@ export function SettingsPage() {
     if (!file) return;
 
     const text = await file.text();
-    const result = await importData(text);
+    const result = await importWorkouts(text);
     setImportMessage({
       type: result.success ? 'success' : 'error',
       text: result.message,
@@ -260,8 +259,8 @@ export function SettingsPage() {
           <CloudBackupRows />
           <div className={styles.settingRow}>
             <div className={styles.settingInfo}>
-              <span className={styles.settingLabel}>Export data</span>
-              <span className={styles.settingDesc}>Download everything as a JSON backup</span>
+              <span className={styles.settingLabel}>Export workouts</span>
+              <span className={styles.settingDesc}>Download your finished workouts as a JSON file</span>
             </div>
             <Button variant="secondary" size="sm" onClick={handleExport} className={styles.rowButton}>
               Export
@@ -270,8 +269,8 @@ export function SettingsPage() {
 
           <div className={styles.settingRow}>
             <div className={styles.settingInfo}>
-              <span className={styles.settingLabel}>Import data</span>
-              <span className={styles.settingDesc}>Restore a JSON backup (replaces all data)</span>
+              <span className={styles.settingLabel}>Import workouts</span>
+              <span className={styles.settingDesc}>Add workouts from a JSON file. Nothing here is replaced.</span>
             </div>
             <Button variant="secondary" size="sm" onClick={handleImportClick} className={styles.rowButton}>
               Import
