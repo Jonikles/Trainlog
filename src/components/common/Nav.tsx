@@ -85,9 +85,10 @@ export function Nav() {
   const activeSession = useActiveSession();
   const { pathname } = useLocation();
 
-  // First tab: the live workout while one is running, otherwise Today
+  // First tab: the live workout while one is running, otherwise Today. Tapping it on the
+  // workout screen itself goes to Today, where the workout can be resumed.
   const first: { to: string; label: string; icon: IconName } = activeSession
-    ? { to: '/workout', label: 'Workout', icon: 'workout' }
+    ? { to: pathname === '/workout' ? '/' : '/workout', label: 'Workout', icon: 'workout' }
     : { to: '/', label: 'Today', icon: 'home' };
   const firstActive = pathname === '/' || pathname === '/workout' || ownsPath(['/settings'], pathname);
 
