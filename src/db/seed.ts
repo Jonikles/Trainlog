@@ -320,6 +320,7 @@ const basePresetExercises: ExerciseDefinition[] = [
     // ============================================
     { name: 'Hindu Push-Up', muscleGroups: ['mid-chest', 'front-delts', 'triceps'], movementPattern: 'horizontal-push', equipment: 'bodyweight', defaultFields: ['reps'] },
     { name: 'Clapping Push-Up', muscleGroups: ['mid-chest', 'triceps', 'front-delts'], movementPattern: 'horizontal-push', equipment: 'bodyweight', defaultFields: ['reps'] },
+    { name: 'Pseudo Planche Push-Up', muscleGroups: ['front-delts', 'upper-chest', 'triceps', 'mid-chest', 'upper-abs'], movementPattern: 'horizontal-push', equipment: 'bodyweight', defaultFields: ['reps'] },
 
     // ============================================
     // ADDITIONAL BODYWEIGHT - Upper Pull
