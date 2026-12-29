@@ -1,3 +1,4 @@
+import { canGoBack } from './history';
 import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { MoreMenu } from './MoreMenu';
@@ -20,12 +21,6 @@ interface PageHeaderProps {
   menu?: (close: () => void) => ReactNode;
   /** Content under the title (subtitle, chips) */
   children?: ReactNode;
-}
-
-/** React Router stores the position in its own history stack in history.state.idx */
-function canGoBack(): boolean {
-  const state = window.history.state as { idx?: number } | null;
-  return (state?.idx ?? 0) > 0;
 }
 
 /** The one header every screen uses: back · title · primary action · ⋯ menu */
